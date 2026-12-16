@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="description" content="PenType verwandelt getippten Text in deine eigene Handschrift. Buchstaben einmal schreiben, danach jeden Text handschriftlich ausgeben und als PDF exportieren.">
+<meta name="theme-color" content="#f4f4f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>PenType — Text in deine Handschrift</title>
+<link rel="stylesheet" href="styles/app.css">
+<link rel="manifest" id="link-manifest" href="manifest-feder.webmanifest">
+<link rel="icon" id="link-icon" href="icons/feder-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" id="link-touch-icon" href="icons/feder-180.png">
+<!-- Das Design vor dem ersten Bild setzen, sonst blitzt kurz ein anderes auf.
+     Dieselbe Regel wie themeId() in js/main.js: Clean ist der Standard. -->
+<script>
+  (function () {
+    var t = null;
+    try { t = JSON.parse(localStorage.getItem('pentype:theme')); } catch (e) { /* kein Speicher */ }
+    t = ({ technisch: 'clean', apple: 'papier' })[t] || t;
+    if (t !== 'papier' && t !== 'glas') t = 'clean';
+    if (t !== 'papier') document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<meta name="apple-mobile-web-app-title" content="PenType">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+</head>
+<body>
+<!-- Linien-Icons. Statt Emojis: die sehen auf jedem Gerät anders aus
+     und ziehen die Oberfläche ins Verspielte. Benutzt mit <use href="#i-…">. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" rx="5" stroke-width="1.2" opacity=".45"/><path d="M6 14.5c1.7-4.3 2.8-5.6 4-5.6 1.4 0 1 5.2 2.6 5.2 1.4 0 2-5.6 5.4-5.6" stroke-width="1.8"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></symbol>
+  <symbol id="i-mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M9 7V4h6v3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4L8 20H4v-4z"/><path d="M14 6l4 4"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H9l-5-5a2 2 0 0 1 0-2.8l8.2-8.2a2 2 0 0 1 2.8 0l5 5a2 2 0 0 1 0 2.8L13 20"/><path d="M7.5 9.5l7 7"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-field" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/></symbol>
+  <symbol id="i-ki" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="12" height="12" rx="2" stroke-dasharray="3 3"/><path d="M18 2.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/><path d="M11 8v6M8 11h6"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="6" rx="1"/></symbol>
+  <symbol id="i-laden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-festlegen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+  <symbol id="i-zuruecksetzen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-sidebar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+</svg>
+
+<!--
+  Einladungscode. Anders als die vierstellige Zahl vorher prüft das der
+  Server: ein Code gilt genau einmal, und der Zugang lässt sich einzeln
+  wieder entziehen. Gegen jemanden mit Ahnung ist es trotzdem kein Tresor
+  — PenType setzt komplett im Browser, wer die Dateien herunterlädt,
+  braucht den Server nie wieder. Es hält die Adresse davon ab,
+  herumgereicht zu werden.
+-->
+<div class="gate" id="gate" hidden>
+  <form class="gate-card" id="gate-form">
+    <span class="gate-mark" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></span>
+    <h1>PenType</h1>
+    <p>PenType ist privat. Gib deinen Einladungscode ein — er gilt einmal
+       und schaltet dieses Gerät dauerhaft frei.</p>
+    <input id="gate-code" maxlength="14" autocomplete="off" autocapitalize="characters"
+           spellcheck="false" aria-label="Einladungscode" placeholder="PT-XXXX-XXXX">
+    <p class="gate-error" id="gate-error" hidden>Dieser Code gilt nicht.</p>
+    <button class="btn btn-primary" type="submit">Weiter</button>
+    <!-- Welches Icon auf den Home-Bildschirm kommt. iOS liest es beim
+         „Zum Home-Bildschirm" aus der Seite — also hier wählen, bevor man
+         die App hinzufügt. -->
+    <div class="icon-block">
+      <p class="icon-block-titel">Icon auf dem Home-Bildschirm</p>
+      <div class="icon-wahl" data-icon-wahl role="radiogroup" aria-label="App-Icon"></div>
+    </div>
+  </form>
+</div>
+
+<!--
+  Übergabe aus einem fremden Browser. Erscheint nur, wenn ein #text=-Link
+  irgendwo ankommt, wo keine Handschrift liegt — auf dem iPad also im
+  eingebauten Browser der KI-App. Siehe zeigeUebergabe() in js/main.js.
+-->
+<div class="gate" id="handoff" hidden>
+  <form class="gate-card handoff-card" onsubmit="return false">
+    <span class="gate-mark" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg></span>
+    <h1>Fast da</h1>
+    <p>Der Text ist im Browser gelandet, nicht in deiner PenType-App. Deine
+       Handschrift liegt nur in der App auf dem Home-Bildschirm — iOS kann
+       Links nicht dorthin öffnen.</p>
+    <textarea id="handoff-text" class="handoff-text" readonly aria-label="Mitgebrachter Text"></textarea>
+    <button class="btn btn-primary" id="handoff-copy" type="button">Text kopieren</button>
+    <p class="handoff-steps">Danach: PenType vom Home-Bildschirm öffnen →
+       <b>Dokumente</b> → <b>Aus Zwischenablage</b>.</p>
+  </form>
+</div>
+
+<!--
+  Navigation. Seit dem 06.10. eine Seitenleiste statt drei Reitern oben:
+  Ablage, Ordner, Handschrift und Einstellungen stehen untereinander, der
+  Editor öffnet ganzseitig und hat seinen eigenen Zurück-Knopf.
+
+  Die Einträge, die eine Ansicht wechseln, tragen weiter class="tab" und
+  data-view — darauf hört showView(), und die Tests finden sie so wie
+  vorher.
+
+  Die schmale Leiste oben gibt es nur, wenn die Seitenleiste nicht steht:
+  auf schmalen Geräten oder wenn man sie eingeklappt hat.
+-->
+<header class="topbar" id="topbar">
+  <button class="icon-btn" id="sidebar-auf" aria-label="Navigation öffnen" aria-controls="sidebar" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <span class="topbar-titel" id="topbar-titel">Dokumente</span>
+</header>
+
+<nav class="sidebar" id="sidebar" aria-label="Navigation">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-logo"/></svg></span>
+    <span class="brand-name">PenType</span>
+    <button class="icon-btn" id="sidebar-zu" aria-label="Seitenleiste einklappen" title="Seitenleiste einklappen"><svg class="ic" aria-hidden="true"><use href="#i-sidebar"/></svg></button>
+  </div>
+
+  <button class="btn btn-primary nav-neu" id="new-doc"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Neues Dokument</button>
+
+  <p class="nav-kopf">Bibliothek</p>
+  <button class="tab nav-item" data-view="docs" id="nav-docs"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span class="nav-name">Dokumente</span><span class="nav-zahl" id="nav-docs-zahl"></span></button>
+  <button class="nav-item" id="btn-papierkorb" title="Gelöschte Dokumente — 30 Tage wiederherstellbar"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span class="nav-name">Papierkorb</span><span class="nav-zahl" id="nav-korb-zahl"></span></button>
+
+  <p class="nav-kopf">Geöffnet</p>
+  <!-- Nach links wischen legt das Dokument in den Papierkorb. -->
+  <div class="wisch-zeile" id="nav-editor-zeile">
+    <button class="wisch-loeschen" id="nav-editor-loeschen" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span>Löschen</span></button>
+    <button class="tab nav-item" data-view="editor" id="nav-editor"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span class="nav-name" id="nav-editor-titel">Editor</span></button>
+  </div>
+
+  <p class="nav-kopf">Ordner</p>
+  <div class="nav-ordner" id="nav-ordner"></div>
+  <button class="nav-item nav-leise" id="new-folder"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span class="nav-name">Neuer Ordner</span></button>
+
+  <div class="nav-rest"></div>
+
+  <button class="tab hand-karte" data-view="hand" id="active-set-chip" title="Deine Handschrift">
+    <span class="hand-kopf"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg><span class="nav-name">Handschrift</span></span>
+    <span class="hand-set" id="active-set-name">—</span>
+  </button>
+  <button class="tab nav-item" data-view="settings" id="nav-settings"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span class="nav-name">Einstellungen</span></button>
+</nav>
+<div class="nav-schleier" id="nav-schleier" hidden></div>
+
+<!--
+  Der kleine Modus.
+
+  Auf dem iPad schiebt man PenType neben GoodNotes, und dann ist das
+  Fenster schmal. Die gewohnte Oberfläche passt dort nicht: die
+  Reiterleiste wird abgeschnitten, der Export-Knopf rutscht aus dem Bild,
+  und die Fensterknöpfe von iPadOS liegen über dem Namen.
+
+  Hier bleibt deshalb nur, was man in dieser Lage wirklich braucht:
+  einfügen, tippen, ausgeben. Große Knöpfe, weil man in einem schmalen
+  Fenster nicht zielt.
+-->
+<section id="mini" hidden>
+  <div class="mini-kopf">
+    <span class="mini-name">PenType</span>
+    <button class="mini-zurueck" id="mini-zurueck" title="Zurück zur ganzen Ansicht">Ganze Ansicht ›</button>
+  </div>
+
+  <button class="mini-knopf" id="mini-einfuegen">
+    <svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg> Aus Zwischenablage
+  </button>
+
+  <textarea id="mini-text" class="mini-feld" spellcheck="false"
+            placeholder="Text einfügen oder tippen — oder von Claude schicken lassen."></textarea>
+
+  <p class="mini-stand" id="mini-stand"></p>
+
+  <!--
+    Papier und Format auch hier. Wer nebenher schreibt, wechselt zwischen
+    Heft und Block genauso wie in der großen Ansicht — und nur dafür
+    jedes Mal zurückzuschalten wäre der Umweg, den der kleine Modus
+    eigentlich abschaffen soll. Es sind dieselben Einstellungen desselben
+    Dokuments, keine zweiten.
+  -->
+  <div class="mini-papier">
+    <label class="mini-wahl">
+      <span>Format</span>
+      <select id="mini-format"></select>
+    </label>
+    <label class="mini-wahl">
+      <span>Papier</span>
+      <select id="mini-paper"></select>
+    </label>
+  </div>
+
+  <button class="mini-knopf mini-wichtig" id="mini-export">Exportieren</button>
+</section>
+
+<main id="views">
+
+  <!-- ============ DOKUMENTE ============ -->
+  <section class="view" id="view-docs" data-view="docs">
+    <div class="page-head">
+      <div>
+        <div class="crumb" id="docs-crumb" hidden></div>
+        <h1 id="docs-title">Dokumente</h1>
+        <p class="sub" id="docs-sub">Deine handschriftlichen Texte.</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn" id="paste-doc" title="Text aus der Zwischenablage sofort als Dokument anlegen">Aus Zwischenablage</button>
+        <button class="btn" id="docs-auswahl" title="Mehrere Dokumente auf einmal löschen">Auswählen</button>
+        <button class="btn btn-gefahr" id="papierkorb-leeren" hidden>Papierkorb leeren</button>
+      </div>
+    </div>
+    <div id="doc-list" class="doc-grid"></div>
+    <!-- Nur im Auswahlmodus: unten fest, damit der Knopf auch bei langen
+         Listen in Reichweite bleibt. -->
+    <div class="auswahl-leiste" id="auswahl-leiste" hidden>
+      <span id="auswahl-zahl">0 ausgewählt</span>
+      <button class="btn btn-sm" id="auswahl-alle">Alle</button>
+      <button class="btn btn-sm" id="auswahl-zurueck" hidden>Wiederherstellen</button>
+      <button class="btn btn-sm btn-gefahr" id="auswahl-loeschen" disabled>Löschen</button>
+      <button class="btn btn-sm btn-primary" id="auswahl-fertig">Fertig</button>
+    </div>
+    <div class="empty" id="docs-empty" hidden>
+      <div class="empty-art"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg></div>
+      <h2>Noch nichts geschrieben</h2>
+      <p>Lege ein Dokument an — oder bring PenType zuerst deine Handschrift bei.</p>
+      <div class="empty-actions">
+        <button class="btn btn-primary" id="empty-new-doc">Neues Dokument</button>
+        <button class="btn" data-goto="hand">Handschrift anlegen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EDITOR ============ -->
+  <section class="view" id="view-editor" data-view="editor" hidden>
+    <!-- Eigene Kopfleiste: der Editor steht ganzseitig, ohne Seitenleiste. -->
+    <div class="editor-top">
+      <button class="editor-zurueck" id="editor-zurueck" title="Zurück zu den Dokumenten"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>Dokumente</span></button>
+      <input class="title-input" id="doc-title" placeholder="Titel" aria-label="Titel des Dokuments">
+      <div class="pager">
+        <button class="icon-btn" id="pg-prev" aria-label="Vorherige Seite">‹</button>
+        <span id="pg-label">1 / 1</span>
+        <button class="icon-btn" id="pg-next" aria-label="Nächste Seite">›</button>
+      </div>
+      <button class="icon-btn" id="btn-einfuegen" title="Aus der Zwischenablage einfügen — Text an die Schreibmarke, Bild oder PDF als Arbeitsblatt" aria-label="Aus Zwischenablage einfügen"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg></button>
+      <button class="icon-btn" id="btn-mini-editor" title="Kleines Fenster: nur Text und Export" aria-label="Kleines Fenster"><svg class="ic" aria-hidden="true"><use href="#i-mini"/></svg></button>
+      <button class="icon-btn" id="btn-shuffle" title="Handschrift neu würfeln" aria-label="Neu würfeln"><svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg></button>
+      <button class="icon-btn" id="doc-delete" title="Dokument löschen" aria-label="Dokument löschen"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+      <button class="btn btn-sm btn-primary" id="btn-export"><svg class="ic" aria-hidden="true"><use href="#i-export"/></svg><span class="lbl-export">Exportieren</span></button>
+    </div>
+    <div class="editor-shell" id="editor-shell" data-pane="text">
+
+      <div class="pane-switch" id="pane-switch" role="tablist" aria-label="Bereich">
+        <button role="tab" data-pane="text" aria-selected="true">Text</button>
+        <button role="tab" data-pane="paper" aria-selected="false">Papier</button>
+      </div>
+
+      <aside class="side" id="editor-side">
+
+        <textarea id="doc-text" class="text-input" placeholder="Tippe oder füge deinen Text ein…&#10;&#10;Er erscheint rechts sofort in deiner Handschrift." spellcheck="false"></textarea>
+
+        <div id="missing-warn" class="warn" hidden>
+          <div class="warn-body">
+            <strong>Fehlende Zeichen:</strong> <span id="missing-chars"></span>
+          </div>
+          <button class="btn btn-sm" id="missing-go">Jetzt schreiben</button>
+        </div>
+
+        <details class="settings" data-menue="schrift">
+          <summary>Schrift</summary>
+          <div class="ctl-grid">
+            <label class="ctl"><span>Handschrift</span><select id="s-set"></select></label>
+            <label class="ctl"><span>x-Höhe <b id="v-xh"></b></span><input type="range" id="s-xh" min="1.4" max="9" step="0.1"></label>
+            <label class="ctl" id="ctl-linespacing"><span>Zeilenabstand <b id="v-ls2"></b></span><input type="range" id="s-linespacing" min="3" max="20" step="0.1"></label>
+            <label class="ctl"><span>Laufweite <b id="v-ls"></b></span><input type="range" id="s-ls" min="-0.16" max="0.30" step="0.005"></label>
+            <label class="ctl"><span>Wortabstand <b id="v-ws"></b></span><input type="range" id="s-ws" min="0.1" max="0.7" step="0.01"></label>
+            <label class="ctl"><span>Neigung <b id="v-slant"></b></span><input type="range" id="s-slant" min="-18" max="18" step="1"></label>
+            <label class="ctl"><span>Ordentlichkeit</span><select id="s-neatness"></select></label>
+            <label class="ctl"><span>Unruhe <b id="v-jit"></b></span><input type="range" id="s-jit" min="0" max="1.6" step="0.05"></label>
+          </div>
+        </details>
+
+        <details class="settings" data-menue="stift">
+          <summary>Stift</summary>
+          <div class="ctl-grid">
+            <label class="ctl"><span>Stifttyp</span><select id="s-pentype"></select></label>
+            <label class="ctl"><span>Stiftgröße <b id="v-pen"></b></span><input type="range" id="s-pen" min="0.1" max="2" step="0.05"></label>
+            <label class="ctl" id="ctl-sens"><span>Druckempfindlichkeit <b id="v-sens"></b></span><input type="range" id="s-sens" min="0" max="1" step="0.05"></label>
+            <div class="ctl">
+              <span>Tintenfarbe</span>
+              <div class="swatches" id="ink-swatches"></div>
+            </div>
+          </div>
+        </details>
+
+        <details class="settings" data-menue="seitenaufteilung">
+          <summary>Seitenaufteilung</summary>
+          <div class="ctl-grid">
+            <label class="ctl"><span>Leere Zeilen oben <b id="v-lt"></b></span><input type="range" id="s-lt" min="0" max="12" step="1"></label>
+            <label class="ctl"><span>Leere Zeilen unten <b id="v-lb"></b></span><input type="range" id="s-lb" min="0" max="12" step="1"></label>
+            <label class="ctl"><span>Zusätzlich auf Seite 1 <b id="v-lf"></b></span><input type="range" id="s-lf" min="0" max="20" step="1"></label>
+            <label class="ctl"><span>Tabellen: Abstand zum Rand <b id="v-tabrand"></b></span><input type="range" id="s-tabrand" min="0" max="30" step="1"></label>
+            <label class="ctl"><span>Tabellen-Linien</span><select id="s-tabstil"></select></label>
+            <label class="ctl ctl-row"><input type="checkbox" id="s-tabzeilen"><span>T-Tabelle: auch Linien zwischen den Zeilen</span></label>
+            <label class="ctl"><span>Tabellenzeile mindestens <b id="v-tabhoehe"></b></span><input type="range" id="s-tabhoehe" min="1" max="8" step="1"></label>
+          </div>
+        </details>
+
+        <details class="settings" data-menue="papier">
+          <summary>Papier</summary>
+          <div class="ctl-grid">
+            <label class="ctl"><span>Vorlage</span><select id="s-paper"></select></label>
+            <label class="ctl"><span>Linienabstand <b id="v-ruling"></b></span><input type="range" id="s-ruling" min="3" max="20" step="0.05"></label>
+            <label class="ctl" id="ctl-rulingtop"><span>Erste Linie von oben <b id="v-rulingtop"></b></span><input type="range" id="s-rulingtop" min="3" max="60" step="0.5"></label>
+            <label class="ctl"><span>Format</span><select id="s-format"></select></label>
+            <label class="ctl"><span>Rand links <b id="v-ml"></b></span><input type="range" id="s-ml" min="0" max="60" step="1"></label>
+            <label class="ctl"><span>Rand rechts <b id="v-mr"></b></span><input type="range" id="s-mr" min="0" max="60" step="1"></label>
+            <label class="ctl ctl-row"><input type="checkbox" id="s-align-ruling"><span>Grundlinien auf die Linien legen</span></label>
+            <!--
+              Auf kariertem und gepunktetem Papier stehen die Reihen nur
+              5,64 mm auseinander. Jede einzelne zu benutzen macht die
+              Schrift winzig — von Hand schreibt man über zwei Kästchen.
+              Deshalb hier die Wahl, statt die Ausrichtung ganz abzuschalten
+              und die Zeilen frei zwischen den Reihen landen zu lassen.
+            -->
+            <label class="ctl" id="ctl-rulingstep"><span>Zeile auf jede</span><select id="s-rulingstep"></select></label>
+            <label class="ctl ctl-row" id="ctl-karo"><input type="checkbox" id="s-karo"><span>Rechnungen ins Karo: eine Ziffer je Kästchen</span></label>
+          </div>
+        </details>
+
+        <!-- Drei Knöpfe untereinander: dein Standard laden, ihn festlegen,
+             oder alles auf die Werkswerte. -->
+        <div class="settings-std">
+          <div class="std-buttons">
+            <button class="std-knopf" id="doc-reset" title="Die Regler dieses Dokuments auf deinen Standard setzen"><svg class="ic" aria-hidden="true"><use href="#i-laden"/></svg><span>Standard laden</span></button>
+            <button class="std-knopf" id="save-defaults" title="Diese Einstellungen gelten ab jetzt für neue Dokumente"><svg class="ic" aria-hidden="true"><use href="#i-festlegen"/></svg><span>Standard festlegen</span></button>
+            <button class="std-knopf std-gefahr" id="clear-defaults" title="Standard löschen, dieses Dokument auf die Werkswerte"><svg class="ic" aria-hidden="true"><use href="#i-zuruecksetzen"/></svg><span>Vollständig zurücksetzen</span></button>
+          </div>
+        </div>
+
+      </aside>
+
+      <div class="stage" id="stage">
+        <div class="stage-bar">
+          <div class="tools" role="toolbar" aria-label="Werkzeuge">
+            <button class="tool is-active" data-tool="none" title="Nur ansehen" aria-label="Nur ansehen"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button>
+            <button class="tool is-active" id="btn-zoom" title="Hineinzoomen — mit zwei Fingern ziehen" aria-label="Zoomen" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-zoom"/></svg></button>
+            <button class="tool" data-tool="pen" title="Schreiben" aria-label="Schreiben"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></button>
+            <button class="tool" data-tool="eraser" title="Radierer" aria-label="Radierer"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg></button>
+            <button class="tool" id="add-image" title="Bild oder Zeichnung einfügen" aria-label="Bild oder Zeichnung einfügen"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></button>
+            <input type="file" id="image-file" accept="image/*" hidden>
+            <!-- Ohne accept: iPadOS kennt .excalidraw nicht und graute die
+                 Datei sonst aus. -->
+            <input type="file" id="zeichnung-file" hidden>
+            <!-- Arbeitsblatt: ein PDF oder Bild hinter der Schrift, dazu
+                 Antwortfelder, die man auf die Lücken zieht. -->
+            <button class="tool" id="btn-blatt" title="Arbeitsblatt und Seiten" aria-label="Arbeitsblatt und Seiten"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg></button>
+            <input type="file" id="blatt-file" accept="image/*,application/pdf,.pdf" hidden>
+            <button class="tool" data-tool="feld" title="Antwortfeld ziehen" aria-label="Antwortfeld ziehen"><svg class="ic" aria-hidden="true"><use href="#i-field"/></svg></button>
+            <!-- Nur zu sehen, wenn in den Einstellungen ein KI-Schlüssel steht. -->
+            <button class="tool" id="ki-felder" hidden title="Felder mit KI finden (alle Seiten)" aria-label="Felder mit KI finden"><svg class="ic" aria-hidden="true"><use href="#i-ki"/></svg></button>
+            <button class="tool" id="undo-annot" title="Rückgängig" aria-label="Rückgängig"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
+            <div class="tool-opts" id="tool-opts" hidden>
+              <input type="range" id="tool-size" title="Werkzeuggröße">
+              <span class="tool-size-val" id="tool-size-val"></span>
+              <div class="swatches sm" id="tool-swatches"></div>
+              <!-- Nur beim Radierer: ganze Striche statt Flächen wegnehmen. -->
+              <div class="opt-group" id="eraser-modes" hidden>
+                <button class="btn btn-sm" data-erase="area">Fläche</button>
+                <button class="btn btn-sm" data-erase="stroke">Strich</button>
+              </div>
+              <!-- Nur beim Stift: die aufliegende Hand ganz aussperren. -->
+              <label class="opt-check" id="pen-only-wrap" hidden>
+                <input type="checkbox" id="pen-only"><span>Nur Pencil</span>
+              </label>
+            </div>
+          </div>
+          <!-- Erscheint nur, solange ein Bild ausgewählt ist. -->
+          <div class="image-bar" id="image-bar" hidden>
+            <span class="image-bar-label">Bild</span>
+            <button class="btn btn-sm" data-wrap="around" title="Text geht am Bild vorbei">Umfließen</button>
+            <button class="btn btn-sm" data-wrap="block" title="Text hält die ganze Zeile frei">Zeile frei</button>
+            <button class="btn btn-sm" id="image-crop" title="Zuschneiden — an den Ecken ziehen">Zuschneiden</button>
+            <button class="btn btn-sm" id="image-reset" title="Zuschnitt zurücknehmen">Ganzes Bild</button>
+            <button class="btn btn-sm" id="image-del" title="Bild entfernen" aria-label="Bild entfernen"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+          </div>
+
+          <!-- Antwortfeld: oben in der Leiste und nicht neben dem Feld —
+               auf dem iPad schiebt sich die Tastatur über die untere
+               Bildschirmhälfte, und genau dort stehen oft die Lücken. -->
+          <div class="image-bar feld-bar" id="feld-bar" hidden>
+            <span class="image-bar-label">Antwort</span>
+            <textarea id="feld-text" class="feld-text" rows="2" spellcheck="false"
+                      placeholder="Antwort für dieses Feld …"></textarea>
+            <span class="feld-info" id="feld-info"></span>
+            <button class="btn btn-sm" id="feld-del" title="Feld entfernen" aria-label="Feld entfernen"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+            <button class="btn btn-sm" id="feld-fertig">Fertig</button>
+          </div>
+
+        </div>
+
+        <!-- Alle Seiten untereinander; die Wrapper baut renderPreview(). -->
+        <div class="paper-scroll" id="paper-scroll">
+          <div class="paper-pages" id="paper-pages"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HANDSCHRIFT ============ -->
+  <section class="view" id="view-hand" data-view="hand" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Deine Handschrift</h1>
+        <p class="sub">Schreibe jedes Zeichen einmal — danach kann PenType jeden Text so ausgeben.</p>
+      </div>
+      <div class="head-actions">
+        <select id="set-select" aria-label="Handschrift-Set"></select>
+        <button class="btn" id="set-new">Neues Set</button>
+        <button class="btn" id="set-menu-btn">⋯</button>
+      </div>
+    </div>
+
+    <div class="progress-row">
+      <div class="progress"><div class="progress-fill" id="prog-fill"></div></div>
+      <span class="progress-label" id="prog-label">0 / 0</span>
+    </div>
+
+    <!-- Die Handschrift liegt nur im Speicher dieses Browsers. Wer sie
+         verliert, schreibt alles neu — deshalb hier ein sichtbarer Hinweis
+         statt nur eines Eintrags im ⋯-Menü. -->
+    <div class="backup-note" id="backup-note" hidden>
+      <span id="backup-text"></span>
+      <button class="btn btn-sm" id="backup-now">Jetzt sichern</button>
+    </div>
+
+    <div class="variant-row">
+      <p class="variant-note" id="variant-note" hidden></p>
+      <button class="btn btn-sm" id="gen-variants" hidden>Varianten erzeugen</button>
+    </div>
+
+    <!-- Zwei Fassungen zu haben nützt nur, wenn sie sich unterscheiden.
+         Welche das nicht tun, steht hier — antippbar, damit man das Zeichen
+         gleich neu schreiben kann statt es im Raster zu suchen. -->
+    <div class="guete-row" id="guete-row" hidden>
+      <p class="variant-note" id="guete-note"></p>
+      <div class="guete-chips" id="guete-chips"></div>
+    </div>
+    <!-- Was das Schreiben tatsächlich erfordert — und was nicht. -->
+    <details class="cap-help">
+      <summary>Wie schreibe ich richtig ein?</summary>
+      <ul>
+        <li><b>Links und rechts ist egal.</b> Beim Speichern wird jedes Zeichen
+          auf einen festen Abstand gerückt. Nur die Höhe zählt.</li>
+        <li><b>Auf die durchgezogene Linie</b> — das ist die Grundlinie.</li>
+        <li><b>Bis zur gestrichelten Linie</b> — sie steht dort, wo deine schon
+          geschriebenen Zeichen derselben Art enden.</li>
+        <li><b>Das blasse Zeichen daneben</b> ist eins von dir, als Größenvergleich.</li>
+        <li><b>Zwei bis drei Varianten</b> je häufigem Zeichen reichen. PenType
+          würfelt bei jedem Vorkommen neu und verzieht jedes Zeichen zusätzlich
+          ein wenig — mehr Varianten bringen ab drei kaum noch etwas.</li>
+      </ul>
+    </details>
+    <div class="charset-bar" id="charset-bar"></div>
+    <div id="glyph-groups"></div>
+    <!--
+      Hoch- und tiefgestellt (H₂O, x²): Größe und Lage.
+      Das gehört zur Handschrift und nicht zum Dokument — wie klein jemand
+      ein ² haben will, hängt an der Hand und nicht am Aufsatz. Hier
+      eingestellt, gilt es in jedem Dokument mit dieser Handschrift.
+
+      Es steht ganz unten, direkt unter der Gruppe „Hoch & tief" — dort,
+      wo man die Zeichen schreibt. renderHandView() hängt es dorthin um.
+    -->
+    <details class="settings hochtief" id="hochtief">
+      <summary>Hoch- und tiefgestellt <span class="sonder-probe">x² H₂O</span></summary>
+      <div class="sonder-vorschau">
+        <canvas id="sonder-canvas" aria-label="Vorschau: H₂SO₄, x², 10⁻³ in deiner Handschrift"></canvas>
+      </div>
+      <div class="ctl-grid">
+        <label class="ctl"><span>Größe <b id="v-kg"></b></span><input type="range" id="s-kg" min="0.40" max="0.90" step="0.01"></label>
+        <label class="ctl"><span>Hoch: wie hoch <b id="v-ho"></b></span><input type="range" id="s-ho" min="0.40" max="1.05" step="0.01"></label>
+        <label class="ctl"><span>Tief: wie tief <b id="v-tu"></b></span><input type="range" id="s-tu" min="-0.10" max="0.40" step="0.01"></label>
+        <label class="ctl"><span>Abstand davor <b id="v-kv"></b></span><input type="range" id="s-kv" min="-0.10" max="0.30" step="0.01"></label>
+        <label class="ctl"><span>Abstand dahinter <b id="v-kl"></b></span><input type="range" id="s-kl" min="0" max="0.35" step="0.01"></label>
+      </div>
+      <div class="sonder-knoepfe">
+        <button class="btn btn-sm" id="sonder-zurueck" type="button">Zurücksetzen</button>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ EINSTELLUNGEN ============ -->
+  <!-- Was vorher verstreut lag: Aussehen und Anleitung oben rechts,
+       Konnektor und KI-Anleitung in der Dokumentliste, die Sicherung im
+       ⋯-Menü der Handschrift. -->
+  <section class="view" id="view-settings" data-view="settings" hidden>
+    <div class="page-head">
+      <div><h1>Einstellungen</h1></div>
+    </div>
+    <div class="einst">
+      <section class="einst-gruppe">
+        <h2 class="einst-kopf">Aussehen</h2>
+        <div class="einst-karte">
+          <div class="einst-zeile">
+            <span class="einst-text"><span>Design</span><small id="theme-hinweis"></small></span>
+            <div class="segment" id="theme-wahl" role="radiogroup" aria-label="Design"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="einst-gruppe">
+        <h2 class="einst-kopf">KI &amp; Konnektor</h2>
+        <div class="einst-karte">
+          <div class="einst-zeile">
+            <span class="einst-text"><span>Konnektor</span><small>Claude oder Gemini schicken Text direkt hierher</small></span>
+            <button class="btn btn-sm" id="btn-konnektor" title="Adresse für Claude oder Gemini — die KI schickt Text dann direkt hierher">Einrichten</button>
+          </div>
+          <div class="einst-zeile">
+            <span class="einst-text"><span>Felder mit KI finden</span><small id="ki-stand">Claude sucht die Lücken auf einem Arbeitsblatt — nur mit deinem Schlüssel</small></span>
+            <button class="btn btn-sm" id="btn-ki-schluessel">Schlüssel</button>
+          </div>
+          <div class="einst-zeile">
+            <span class="einst-text"><span>Welches Claude sucht</span><small>Opus trifft am genauesten, Haiku kostet ein Vierzigstel — nach jeder Suche steht da, was sie gekostet hat</small></span>
+            <button class="btn btn-sm" id="btn-ki-modell">Opus</button>
+          </div>
+          <div class="einst-zeile">
+            <span class="einst-text"><span>Anleitung für andere KIs</span><small>ChatGPT schickt dir dann einen Link mit dem Text</small></span>
+            <button class="btn btn-sm" id="ai-hint" title="Anleitung kopieren: damit Claude, ChatGPT oder Gemini dir einen Link schicken, der den Text direkt hier öffnet">Kopieren</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="einst-gruppe">
+        <h2 class="einst-kopf">Sicherung</h2>
+        <div class="einst-karte">
+          <div class="einst-zeile">
+            <span class="einst-text"><span>Handschrift als Datei</span><small>Liegt nur auf diesem Gerät · die Datei bringt sie auf ein zweites</small></span>
+            <button class="btn btn-sm" id="einst-laden">Laden</button>
+            <button class="btn btn-sm btn-primary" id="einst-sichern">Sichern</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="einst-gruppe">
+        <h2 class="einst-kopf">Allgemein</h2>
+        <div class="einst-karte">
+          <div class="einst-zeile">
+            <span class="einst-text"><span>Seitenleiste per Wischen</span><small>Vom linken Rand hereinziehen, nach links wegschieben</small></span>
+            <label class="schalter"><input type="checkbox" id="einst-wischen" role="switch"><span aria-hidden="true"></span><b class="sr">Seitenleiste per Wischen</b></label>
+          </div>
+          <div class="einst-zeile">
+            <span class="einst-text"><span>Kleines Fenster</span><small>Nur Text und Export, für neben GoodNotes</small></span>
+            <button class="btn btn-sm" id="btn-mini">Öffnen</button>
+          </div>
+          <div class="einst-zeile">
+            <span class="einst-text"><span>Anleitung</span><small>Wie PenType funktioniert</small></span>
+            <button class="btn btn-sm" id="btn-tutorial">Ansehen</button>
+          </div>
+          <div class="einst-zeile">
+            <span class="einst-text"><span>Version</span></span>
+            <span class="einst-wert" id="einst-version"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ CAPTURE MODAL ============ -->
+<!--
+  Anleitung. Erscheint beim ersten Start von selbst und danach nur noch
+  über das ? oben rechts. Der Inhalt steht in js/main.js, damit die Schritte
+  an einer Stelle liegen und nicht zwischen Markup und Code verteilt sind.
+-->
+<!-- Zeigt beim Radieren, wie groß der Radierer ist. Liegt außerhalb der
+     Seite, damit ihn kein überlaufender Kasten beschneidet. -->
+<div class="eraser-dot" id="eraser-dot" hidden aria-hidden="true"></div>
+
+<!--
+  Konnektor. Die KI legt Text in ein Postfach, PenType holt ihn ab — die
+  umgekehrte Richtung, weil ein Link auf dem iPad nie in der App vom
+  Home-Bildschirm landet. Siehe postfachHolen() in js/main.js.
+-->
+<div class="modal" id="konnektor-modal" hidden>
+  <div class="modal-card konnektor-card" role="dialog" aria-modal="true" aria-labelledby="konnektor-title">
+    <div class="modal-head">
+      <h2 id="konnektor-title">Konnektor</h2>
+      <button class="icon-btn" id="konnektor-close" aria-label="Schließen">✕</button>
+    </div>
+    <div class="konnektor-body">
+      <p>Damit schickt dir die KI Text direkt hierher — ohne Kopieren, ohne
+         Link, ohne Umweg über den Browser.</p>
+
+      <p class="konnektor-tipp">Sag dazu <b>„als GoodNotes“</b> oder
+         <b>„als PDF“</b>, dann liegt beim Öffnen gleich der Knopf bereit,
+         der die Datei sichert. Gebaut wird sie hier auf dem Gerät — deine
+         Handschrift kennt nur dieses iPad.</p>
+
+      <label class="konnektor-feld">
+        <span>Deine Adresse</span>
+        <textarea id="konnektor-url" readonly rows="3"></textarea>
+      </label>
+      <button class="btn btn-primary" id="konnektor-copy">Adresse kopieren</button>
+
+      <ol class="konnektor-schritte">
+        <li><b>Claude:</b> Einstellungen → Konnektoren → Eigenen Konnektor
+            hinzufügen → Adresse einfügen. Geht auch im kostenlosen Zugang
+            (dort genau einer).</li>
+        <li><b>Gemini:</b> Einstellungen → Verbundene Apps → eigener
+            MCP-Server → Adresse einfügen.</li>
+        <li><b>ChatGPT:</b> geht nur ab Plus (Entwicklermodus). Ohne Abo
+            bleibt der Weg über „Aus Zwischenablage".</li>
+      </ol>
+
+      <p class="konnektor-warn">Diese Adresse ist dein Schlüssel — wer sie
+         hat, kann dir Text ins Postfach legen. Nicht öffentlich teilen.
+         Deine Handschrift bleibt davon unberührt: die verlässt dieses
+         Gerät nie.</p>
+
+      <button class="btn" id="konnektor-check">Jetzt nachsehen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="tutorial" hidden>
+  <div class="modal-card tut-card" role="dialog" aria-modal="true" aria-labelledby="tut-title">
+    <div class="modal-head">
+      <h2 id="tut-title">Anleitung</h2>
+      <button class="icon-btn" id="tut-close" aria-label="Schließen">✕</button>
+    </div>
+    <div class="tut-body">
+      <span class="tut-icon" id="tut-icon" aria-hidden="true"></span>
+      <p class="tut-text" id="tut-text"></p>
+      <ul class="tut-list" id="tut-list"></ul>
+    </div>
+    <div class="modal-foot">
+      <div class="tut-dots" id="tut-dots" aria-hidden="true"></div>
+      <span class="grow"></span>
+      <button class="btn" id="tut-back">Zurück</button>
+      <button class="btn btn-primary" id="tut-next">Weiter</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="capture-modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cap-title">
+    <div class="modal-head">
+      <h2 id="cap-title">Zeichen schreiben</h2>
+      <div class="pad-size" id="pad-size">
+        <span>Block</span>
+        <button data-pad="xs">winzig</button>
+        <button data-pad="sm">klein</button>
+        <button data-pad="md">mittel</button>
+        <button data-pad="lg">groß</button>
+      </div>
+      <button class="icon-btn" id="cap-close" aria-label="Schließen">✕</button>
+    </div>
+
+    <div class="cap-body">
+      <!--
+        Die Knöpfe stehen unmittelbar neben dem Block, nicht am unteren Rand
+        des Fensters. Bei 150 Zeichen greift man hundertfach nach „weiter"
+        und „Strich zurück"; jeder Zentimeter Weg zählt.
+      -->
+      <div class="cap-stage">
+        <div class="cap-canvas-wrap">
+          <canvas id="cap-canvas"></canvas>
+        </div>
+        <div class="cap-actions">
+          <button class="btn btn-primary" id="cap-next" title="Speichern und zum nächsten Zeichen">Weiter ›</button>
+          <button class="btn" id="cap-undo" title="Letzten Strich zurücknehmen">↩ Strich</button>
+          <button class="btn" id="cap-clear" title="Alles wegwischen">Leeren</button>
+          <button class="btn" id="cap-prev" title="Ein Zeichen zurück">‹ Zurück</button>
+        </div>
+      </div>
+      <div class="cap-side">
+        <div class="cap-char" id="cap-char">a</div>
+        <p class="cap-hint" id="cap-hint">Schreib das Zeichen auf die Linie — so groß wie in deinem Heft. Der blasse Buchstabe zeigt Platz und Größe.</p>
+
+        <div class="cap-pen">
+          <label class="ctl"><span>Stifttyp</span><select id="cap-pentype"></select></label>
+          <label class="ctl"><span>Stiftgröße <b id="cap-v-pen"></b></span><input type="range" id="cap-pen" min="0.1" max="2" step="0.05"></label>
+          <p class="cap-hint small">Gilt für diese Handschrift und wird für neue Dokumente übernommen.</p>
+        </div>
+        <div class="variant-row" id="variant-row"></div>
+        <p class="cap-hint small">Mehrere Varianten pro Zeichen lassen den Text natürlicher wirken.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Von der KI kam ein Text, der als Datei gewünscht war. Ein Tipp, dann
+     das Teilen-Blatt — weiter lässt es sich nicht verkürzen, weil Safari
+     das Teilen nur direkt aus einer Berührung heraus zulässt. -->
+<div class="bereit" id="bereit" hidden>
+  <span class="bereit-text">Von der KI übernommen.</span>
+  <button class="btn btn-primary btn-sm" id="bereit-go">Sichern</button>
+  <button class="bereit-x" id="bereit-zu" aria-label="Schließen">✕</button>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

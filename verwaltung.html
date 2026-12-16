@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PenType — Codes verwalten</title>
+<link rel="icon" href="icons/icon-192.png">
+<!--
+  Die Verwaltung der Einladungscodes.
+
+  Es gab sie zuerst nur als curl-Befehl — unbrauchbar für jemanden, der
+  vom iPad aus arbeitet. Diese Seite macht dasselbe mit Knöpfen.
+
+  Sie gehört bewusst NICHT zur App: kein Service Worker, kein
+  Einladungscode davor, kein gemeinsamer Zustand. Wer hierher findet,
+  sieht ohne den Verwaltungsschlüssel nichts als eine Fehlermeldung — die
+  Prüfung passiert auf dem Server, nicht hier.
+-->
+<style>
+  :root{
+    --ink:#1b1d1f; --ink-2:#45494e; --muted:#7c8288;
+    --line:#e2e4e7; --line-strong:#c9cdd2;
+    --flaeche:#fff; --flaeche-2:#f6f7f8; --grund:#f1f2f4;
+    --akzent:#22437a; --akzent-weich:#e8edf7;
+    --gut:#1f6f43; --warn:#8a5a1f; --weg:#a3242f;
+    --schatten:0 1px 3px rgba(0,0,0,.07), 0 8px 24px rgba(0,0,0,.07);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --ink:#e9eaec; --ink-2:#b9bec4; --muted:#8b9198;
+      --line:#2b2f34; --line-strong:#3d434a;
+      --flaeche:#191c1f; --flaeche-2:#212529; --grund:#111316;
+      --akzent:#7ba3e8; --akzent-weich:#1c2942;
+      --gut:#65c48f; --warn:#d9a05a; --weg:#e8808a;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:22px 16px 60px;
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    color:var(--ink);background:var(--grund);
+    -webkit-text-size-adjust:100%;
+  }
+  .huelle{max-width:760px;margin:0 auto}
+  h1{font-size:21px;margin:0 0 3px}
+  .unter{color:var(--muted);font-size:13.5px;margin:0 0 20px}
+  .karte{
+    background:var(--flaeche);border:1px solid var(--line);border-radius:13px;
+    padding:15px;margin-bottom:14px;box-shadow:var(--schatten);
+  }
+  .karte h2{font-size:14px;margin:0 0 11px;color:var(--ink-2);font-weight:620}
+  label{display:block;font-size:12.5px;color:var(--muted);margin:0 0 4px}
+  input,textarea{
+    width:100%;padding:9px 11px;font:inherit;color:var(--ink);
+    background:var(--flaeche-2);border:1px solid var(--line-strong);border-radius:9px;
+  }
+  input:focus,textarea:focus{outline:2px solid var(--akzent);outline-offset:-1px}
+  textarea{resize:vertical;min-height:62px}
+  .reihe{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
+  .reihe > div{flex:1 1 150px}
+  button{
+    appearance:none;font:inherit;font-weight:560;cursor:pointer;
+    padding:9px 15px;border-radius:9px;
+    border:1px solid var(--line-strong);background:var(--flaeche-2);color:var(--ink);
+  }
+  button:hover{background:var(--flaeche)}
+  button:disabled{opacity:.5;cursor:default}
+  button.wichtig{background:var(--akzent);border-color:var(--akzent);color:#fff}
+  button.klein{padding:5px 9px;font-size:12.5px;font-weight:500}
+  button.gefahr{color:var(--weg);margin-left:6px}
+  .meldung{margin-top:11px;font-size:13.5px;padding:9px 11px;border-radius:9px;display:none}
+  .meldung.an{display:block}
+  .meldung.gut{background:color-mix(in srgb,var(--gut) 13%,transparent);color:var(--gut)}
+  .meldung.schlecht{background:color-mix(in srgb,var(--weg) 13%,transparent);color:var(--weg)}
+  .zahlen{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 13px;font-size:13px;color:var(--muted)}
+  .zahlen b{color:var(--ink);font-size:17px;display:block;font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:left;font-weight:560;color:var(--muted);font-size:12px;padding:0 8px 7px 0}
+  td{padding:8px 8px 8px 0;border-top:1px solid var(--line);vertical-align:middle}
+  td.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;white-space:nowrap}
+  .stand{font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .stand.offen{background:var(--akzent-weich);color:var(--akzent)}
+  .stand.eingeloest{background:color-mix(in srgb,var(--gut) 15%,transparent);color:var(--gut)}
+  .stand.gesperrt{background:color-mix(in srgb,var(--weg) 15%,transparent);color:var(--weg)}
+  .neu{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;
+    background:var(--flaeche-2);border:1px solid var(--line);border-radius:9px;
+    padding:11px;white-space:pre-wrap;word-break:break-all;margin-top:10px;
+  }
+  .hinweis{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:9px}
+  .rechts{text-align:right;white-space:nowrap}
+  .nebenbei{font-size:11.5px;color:var(--muted)}
+  button.verlauf-knopf{border:0;background:transparent;padding:2px 0;color:var(--akzent);font-size:12px;font-weight:500}
+  tr.verlauf td{border-top:0;padding-top:0}
+  .verlauf-liste{background:var(--flaeche-2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-bottom:6px;max-height:260px;overflow:auto}
+  .verlauf-tag{display:flex;gap:10px;padding:3px 0;font-size:12.5px;border-top:1px solid var(--line)}
+  .verlauf-tag:first-child{border-top:0}
+  .verlauf-tag b{min-width:92px;font-weight:560}
+  .verlauf-tag .anzahl{min-width:28px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .verlauf-tag .zeiten{color:var(--muted);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="huelle">
+
+  <h1>Einladungscodes</h1>
+  <p class="unter">Jeder Code gilt genau einmal. Ein eingelöster Zugang lässt sich
+     einzeln sperren und später wieder entsperren, ohne dass es die anderen
+     betrifft.</p>
+
+  <div class="karte">
+    <h2>Verwaltungsschlüssel</h2>
+    <label for="schluessel">Der Wert aus <code>PENTYPE_ADMIN</code></label>
+    <input id="schluessel" type="password" autocomplete="off" spellcheck="false"
+           placeholder="…">
+    <div class="reihe">
+      <button class="wichtig" id="laden">Übersicht laden</button>
+      <button id="merken" class="klein">Auf diesem Gerät merken</button>
+      <button id="vergessen" class="klein">Vergessen</button>
+    </div>
+    <div class="meldung" id="meldung"></div>
+    <p class="hinweis">Der Schlüssel geht nur an deinen eigenen Server und wird
+       hier nirgends sonst hingeschickt. „Merken" legt ihn im Speicher dieses
+       Browsers ab — auf einem fremden Gerät also besser nicht.</p>
+  </div>
+
+  <div class="karte" id="anlegen-karte" hidden>
+    <h2>Neue Codes anlegen</h2>
+    <div class="reihe">
+      <div style="flex:0 0 96px">
+        <label for="anzahl">Anzahl</label>
+        <input id="anzahl" type="number" min="1" max="50" value="15">
+      </div>
+      <div>
+        <label for="namen">Oder Namen, einer je Zeile (die Anzahl ergibt sich daraus)</label>
+        <textarea id="namen" placeholder="Jonas&#10;Mia&#10;Ben"></textarea>
+      </div>
+    </div>
+    <div class="reihe">
+      <button class="wichtig" id="anlegen">Anlegen</button>
+      <button id="kopieren" hidden>Alle kopieren</button>
+    </div>
+    <div class="neu" id="neu" hidden></div>
+    <p class="hinweis">Die Codes stehen nur hier, direkt nach dem Anlegen.
+       Danach zeigt die Übersicht zwar, welche es gibt — aber gib sie trotzdem
+       gleich weiter oder schreib sie dir auf.</p>
+  </div>
+
+  <div class="karte" id="uebersicht-karte" hidden>
+    <h2>Übersicht</h2>
+    <div class="zahlen" id="zahlen"></div>
+    <table>
+      <thead>
+        <tr><th>Code</th><th>Für</th><th>Stand</th><th>Benutzt</th><th class="rechts"></th></tr>
+      </thead>
+      <tbody id="zeilen"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const SPEICHER = 'pentype:verwaltung';
+
+/* Der Schlüssel darf nur in der Adresse stehen, sonst nirgends. */
+const schluessel = () => $('#schluessel').value.trim();
+
+function sagen(text, gut = false) {
+  const m = $('#meldung');
+  m.textContent = text;
+  m.className = 'meldung an ' + (gut ? 'gut' : 'schlecht');
+}
+function stumm() { $('#meldung').className = 'meldung'; }
+
+async function ruf(methode, koerper) {
+  const a = encodeURIComponent(schluessel());
+  if (!a) { sagen('Erst den Verwaltungsschlüssel eingeben.'); return null; }
+  try {
+    const r = await fetch(`/api/codes?a=${a}`, {
+      method: methode,
+      headers: koerper ? { 'Content-Type': 'application/json' } : undefined,
+      body: koerper ? JSON.stringify(koerper) : undefined,
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { sagen(d.fehler || `Der Server antwortet ${r.status}.`); return null; }
+    stumm();
+    return d;
+  } catch (e) {
+    sagen('Keine Verbindung zum Server.');
+    return null;
+  }
+}
+
+const datum = (ts) => (ts
+  ? new Date(ts).toLocaleDateString('de-DE', { day: '2-digit', month: 'short' })
+  : '');
+
+/* „heute" liest sich schneller als ein Datum, das man erst mit dem
+   heutigen vergleichen muss. */
+function wann(ts) {
+  if (!ts) return '';
+  const tag = (x) => new Date(x).toLocaleDateString('sv-SE');
+  const heute = tag(Date.now());
+  const gestern = tag(Date.now() - 864e5);
+  if (tag(ts) === heute) return 'heute';
+  if (tag(ts) === gestern) return 'gestern';
+  return datum(ts);
+}
+
+/*
+   Wie oft jemand die App aufgemacht hat.
+
+   Zwei Zahlen: Tage sagen, ob überhaupt; Aufrufe sagen, wie oft am Tag.
+   Mehrere Neuladungen kurz hintereinander zählen absichtlich als einer —
+   sonst sähe jedes Herumprobieren nach regem Betrieb aus.
+*/
+function benutzung(z) {
+  if (z.stand === 'offen') return { text: '—', wann: '' };
+  if (!z.tage) return { text: 'noch nie', wann: '' };
+  return {
+    text: `${z.tage} ${z.tage === 1 ? 'Tag' : 'Tage'} · ${z.besuche}×`,
+    wann: z.zuletzt ? 'zuletzt ' + wann(z.zuletzt) : '',
+  };
+}
+
+/*
+   An welchen Tagen, wie oft und um welche Uhrzeit — nach deutscher Zeit,
+   neueste zuerst. Gezählt sind Aufrufe mit mindestens einer halben Stunde
+   Abstand, genau wie bei der Zahl in der Spalte.
+*/
+function verlaufNachTagen(verlauf) {
+  const zone = { timeZone: 'Europe/Berlin' };
+  const tage = new Map();
+  for (const ts of [...verlauf].sort((a, b) => b - a)) {
+    const schluessel = new Date(ts).toLocaleDateString('sv-SE', zone);
+    if (!tage.has(schluessel)) tage.set(schluessel, { ts, zeiten: [] });
+    tage.get(schluessel).zeiten.push(new Date(ts).toLocaleTimeString('de-DE', { ...zone, hour: '2-digit', minute: '2-digit' }));
+  }
+  return [...tage.values()].map((t) => ({
+    tag: new Date(t.ts).toLocaleDateString('de-DE', { ...zone, weekday: 'short', day: '2-digit', month: '2-digit', year: '2-digit' }),
+    zeiten: t.zeiten.reverse(),
+  }));
+}
+
+function verlaufZeile(z, spalten) {
+  const tr = document.createElement('tr');
+  tr.className = 'verlauf';
+  tr.hidden = true;
+  const td = document.createElement('td');
+  td.colSpan = spalten;
+  const box = document.createElement('div');
+  box.className = 'verlauf-liste';
+  const tage = verlaufNachTagen(z.verlauf || []);
+  if (!tage.length) {
+    box.innerHTML = '<div class="nebenbei">Noch keine Aufrufe mit Uhrzeit — die werden erst seit diesem Update mitgeschrieben.</div>';
+  }
+  for (const t of tage) {
+    const zeile = document.createElement('div');
+    zeile.className = 'verlauf-tag';
+    const b = document.createElement('b');
+    b.textContent = t.tag;
+    const n = document.createElement('span');
+    n.className = 'anzahl';
+    n.textContent = `${t.zeiten.length}×`;
+    const z2 = document.createElement('span');
+    z2.className = 'zeiten';
+    z2.textContent = t.zeiten.join(' · ');
+    zeile.append(b, n, z2);
+    box.appendChild(zeile);
+  }
+  td.appendChild(box);
+  tr.appendChild(td);
+  return tr;
+}
+
+function zeichneUebersicht(d) {
+  $('#uebersicht-karte').hidden = false;
+  $('#anlegen-karte').hidden = false;
+  $('#zahlen').innerHTML = `
+    <div><b>${d.offen}</b> offen</div>
+    <div><b>${d.eingeloest}</b> eingelöst</div>
+    <div><b>${d.gesperrt}</b> gesperrt</div>`;
+
+  const tb = $('#zeilen');
+  tb.innerHTML = '';
+  for (const z of d.codes) {
+    const tr = document.createElement('tr');
+    const klasse = z.stand === 'offen' ? 'offen' : (z.stand === 'gesperrt' ? 'gesperrt' : 'eingeloest');
+
+    const tdCode = document.createElement('td');
+    tdCode.className = 'code';
+    tdCode.textContent = z.code;
+
+    const tdFuer = document.createElement('td');
+    tdFuer.textContent = z.fuer || '—';
+
+    const tdStand = document.createElement('td');
+    const marke = document.createElement('span');
+    marke.className = 'stand ' + klasse;
+    marke.textContent = z.stand + (z.seit ? ' · ' + datum(z.gesperrt || z.seit) : '');
+    tdStand.appendChild(marke);
+
+    const tdNutzung = document.createElement('td');
+    const b = benutzung(z);
+    tdNutzung.textContent = b.text;
+    if (b.wann) {
+      const klein = document.createElement('div');
+      klein.className = 'nebenbei';
+      klein.textContent = b.wann;
+      tdNutzung.appendChild(klein);
+    }
+    let detail = null;
+    if (z.stand !== 'offen' && z.tage) {
+      detail = verlaufZeile(z, 5);
+      const auf = document.createElement('button');
+      auf.className = 'verlauf-knopf';
+      auf.textContent = 'Verlauf ▾';
+      auf.onclick = () => {
+        detail.hidden = !detail.hidden;
+        auf.textContent = detail.hidden ? 'Verlauf ▾' : 'Verlauf ▴';
+      };
+      tdNutzung.appendChild(auf);
+    }
+
+    const tdTun = document.createElement('td');
+    tdTun.className = 'rechts';
+    if (z.stand === 'offen') {
+      tdTun.appendChild(knopf('Zurückziehen', () => tun({ zurueck: z.code })));
+    } else if (z.stand === 'eingelöst') {
+      tdTun.appendChild(knopf('Sperren', () => tun({ sperren: z.code })));
+    } else if (z.stand === 'gesperrt') {
+      /* Die Sperre zurücknehmen setzt denselben Token wieder ein. Das
+         Gerät des anderen hat ihn noch und kommt beim nächsten Start
+         wieder herein — ein zweiter Code ist nicht nötig. */
+      tdTun.appendChild(knopf('Entsperren', () => tun({ entsperren: z.code })));
+    }
+    /* Neuer Code für dieselbe Person: Name und Zählung bleiben, der alte
+       Code und sein Zugang verschwinden. */
+    tdTun.appendChild(knopf('Neuer Code', () => {
+      const wer = z.fuer ? ` für ${z.fuer}` : '';
+      const folge = z.stand === 'offen' ? '' : ' Das Gerät mit dem alten Code verliert den Zugang.';
+      if (confirm(`Neuen Code${wer} erzeugen? Name und Verlauf bleiben.${folge}`)) erneuern(z.code);
+    }));
+    /* Ganz weg — auch aus der Liste. Nicht rückgängig zu machen, deshalb
+       mit Rückfrage; wer nur vorübergehend aussperren will, sperrt. */
+    const weg = knopf('Löschen', () => {
+      const wer = z.fuer ? ` (${z.fuer})` : '';
+      const folge = z.stand === 'offen' ? 'Er lässt sich dann nicht mehr einlösen.' : 'Das Gerät verliert den Zugang, auch die Zählung ist weg.';
+      if (confirm(`${z.code}${wer} ganz löschen? ${folge} Das lässt sich nicht rückgängig machen.`)) tun({ loeschen: z.code });
+    });
+    weg.classList.add('gefahr');
+    tdTun.appendChild(weg);
+
+    tr.append(tdCode, tdFuer, tdStand, tdNutzung, tdTun);
+    tb.appendChild(tr);
+    if (detail) tb.appendChild(detail);
+  }
+}
+
+function knopf(text, bei) {
+  const b = document.createElement('button');
+  b.className = 'klein';
+  b.textContent = text;
+  b.onclick = bei;
+  return b;
+}
+
+async function laden() {
+  const d = await ruf('GET');
+  if (d) zeichneUebersicht(d);
+}
+
+async function tun(befehl) {
+  const d = await ruf('POST', befehl);
+  if (d) laden();
+}
+
+function neueZeigen(angelegt) {
+  const zeilen = angelegt.map((x) => (x.fuer ? `${x.code}   ${x.fuer}` : x.code));
+  const kasten = $('#neu');
+  kasten.hidden = false;
+  kasten.textContent = zeilen.join('\n');
+  $('#kopieren').hidden = false;
+  $('#kopieren').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(zeilen.join('\n'));
+      sagen('Kopiert.', true);
+    } catch { sagen('Kopieren ging nicht — dann von Hand markieren.'); }
+  };
+}
+
+async function erneuern(code) {
+  const d = await ruf('POST', { erneuern: code });
+  if (!d) return;
+  neueZeigen(d.angelegt);
+  sagen(`Neuer Code: ${d.angelegt[0].code} — steht unten bei „Codes anlegen".`, true);
+  laden();
+}
+
+$('#laden').onclick = laden;
+
+$('#merken').onclick = () => {
+  if (!schluessel()) { sagen('Erst eingeben, dann merken.'); return; }
+  try { localStorage.setItem(SPEICHER, schluessel()); sagen('Gemerkt.', true); } catch { sagen('Ging nicht.'); }
+};
+$('#vergessen').onclick = () => {
+  try { localStorage.removeItem(SPEICHER); } catch { /* egal */ }
+  $('#schluessel').value = '';
+  sagen('Vergessen.', true);
+};
+
+$('#anlegen').onclick = async () => {
+  const namen = $('#namen').value.split('\n').map((x) => x.trim()).filter(Boolean);
+  const befehl = namen.length ? { namen } : { anzahl: Number($('#anzahl').value) || 1 };
+  const d = await ruf('POST', befehl);
+  if (!d) return;
+
+  neueZeigen(d.angelegt);
+  $('#namen').value = '';
+  laden();
+};
+
+/* Gemerkten Schlüssel einsetzen und gleich loslegen. */
+try {
+  const gemerkt = localStorage.getItem(SPEICHER);
+  if (gemerkt) { $('#schluessel').value = gemerkt; laden(); }
+} catch { /* privater Modus */ }
+</script>
+</body>
+</html>

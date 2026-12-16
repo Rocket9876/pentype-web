@@ -1,0 +1,1358 @@
+/* ============================================================
+   Tinte — Text in deine Handschrift
+   Farbwelt: warmes Papier, Tintenblau, zurückhaltendes Chrome.
+   ============================================================ */
+
+:root{
+  --paper:#f4f1ea;
+  --surface:#ffffff;
+  --surface-2:#fbfaf7;
+  --line:#e2ddd1;
+  --line-strong:#cfc7b6;
+  --ink:#1a1713;
+  --ink-2:#544c3f;
+  --muted:#8a8171;
+  --accent:#22437a;
+  --accent-soft:#e8eef8;
+  --danger:#a8412c;
+  --glyph-ink:#1c3f7a;
+  --glyph-rule:rgba(208,210,211,1);
+  --radius:12px;
+  --radius-lg:18px;
+  --shadow-sm:0 1px 2px rgba(26,23,19,.06), 0 1px 1px rgba(26,23,19,.04);
+  --shadow:0 4px 14px rgba(26,23,19,.08), 0 1px 3px rgba(26,23,19,.06);
+  --shadow-lg:0 18px 50px rgba(26,23,19,.16), 0 4px 12px rgba(26,23,19,.08);
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --topbar-h:56px;
+  --ank-h:0px;          /* Höhe der Ankündigung; JS misst sie */
+  --safe-top:env(safe-area-inset-top, 0px);
+  --safe-bottom:env(safe-area-inset-bottom, 0px);
+}
+
+/*
+ * Aussehen. Die Grundfassung oben ist „Papier"; jedes weitere Design
+ * tauscht nur diese Farbwerte aus, kein einziges Bauteil kennt sein Design.
+ *
+ * „Papier" setzt kein Attribut und ist deshalb der Fall „ohne Auswahl" —
+ * sein Dunkelsatz greift nur dann. Jedes benannte Design bringt seinen
+ * eigenen Dunkelsatz mit: „Glas" und „Clean" folgen dem System.
+ */
+@media (prefers-color-scheme: dark){
+  /* Nur wenn gar kein Design gewählt ist. Eine Liste von Ausnahmen wäre
+     hier falsch: sie hat mehr Gewicht als die Designs selbst, und wer ein
+     neues hinzufügt, vergisst den Eintrag — genau das ist beim Glas-Design
+     passiert, das dann warme Brauntöne aus „Papier" geerbt hat. */
+  :root:not([data-theme]){
+    --paper:#14120f;
+    --surface:#1c1a16;
+    --surface-2:#221f1a;
+    --line:#332e26;
+    --line-strong:#463f34;
+    --ink:#f0ece3;
+    --ink-2:#c2b9a8;
+    --muted:#8a8171;
+    --accent:#7fa5e8;
+    --accent-soft:#1e2836;
+    --danger:#d9755c;
+    --glyph-ink:#9dbcf0;
+    --glyph-rule:rgba(96,100,104,1);
+    --shadow-lg:0 18px 50px rgba(0,0,0,.5), 0 4px 12px rgba(0,0,0,.3);
+  }
+}
+
+/* ---------- Clean: Weiß/Schwarz, eine Akzentfarbe, Haarlinien ----------
+ *
+ * Aus dem Entwurf vom 06.10. Keine Verläufe, keine Schatten auf Bedien-
+ * elementen, keine Serifen; alle Zahlen in Mono. Schrift ist die des
+ * Systems (auf dem iPad SF Pro / SF Mono): nichts wird nachgeladen, die
+ * App bleibt offline vollständig.
+ */
+:root[data-theme="clean"]{
+  --paper:#f4f4f5;
+  --surface:#ffffff;
+  --surface-2:#f1f1f3;
+  --line:#e4e4e7;
+  --line-strong:#d4d4d8;
+  --ink:#09090b;
+  --ink-2:#52525b;
+  --muted:#71717a;
+  --accent:#2f5bff;
+  --accent-soft:#eaefff;
+  --danger:#d92d20;
+  --glyph-ink:#1d2a4d;
+  --glyph-rule:rgba(212,212,216,1);
+  --radius:8px;
+  --radius-lg:10px;
+  --shadow-sm:none;
+  --shadow:0 6px 20px rgba(0,0,0,.08);
+  --shadow-lg:0 20px 50px rgba(0,0,0,.14), 0 0 0 1px rgba(0,0,0,.04);
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+  --serif:var(--sans);
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root[data-theme="clean"]{
+    --paper:#0a0a0b;
+    --surface:#111113;
+    --surface-2:#1c1c1f;
+    --line:#232327;
+    --line-strong:#3a3a40;
+    --ink:#fafafa;
+    --ink-2:#a1a1aa;
+    --muted:#8b8b94;
+    --accent:#2f5bff;
+    --accent-soft:#16204a;
+    --danger:#ff6b5e;
+    --glyph-ink:#a9bcff;
+    --glyph-rule:rgba(58,58,64,1);
+    --shadow:0 6px 20px rgba(0,0,0,.4);
+    --shadow-lg:0 20px 50px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06);
+  }
+}
+/* Bauteile: flach, Haarlinien. Eine Schrift für alles (die Systemschrift),
+   Zahlen mit festen Ziffernbreiten — siehe docs/design-system.md. */
+:root[data-theme="clean"] .topbar{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-theme="clean"] .brand-name{font-family:var(--sans);font-size:15px;font-weight:600;letter-spacing:-.01em}
+:root[data-theme="clean"] .ctl b,
+:root[data-theme="clean"] .pager,
+:root[data-theme="clean"] .tool-size-val,
+:root[data-theme="clean"] .doc-date,
+:root[data-theme="clean"] .folder-count,
+:root[data-theme="clean"] .progress-label,
+:root[data-theme="clean"] .guete-mass{font-family:var(--sans);font-size:12px;letter-spacing:0;font-variant-numeric:tabular-nums}
+:root[data-theme="clean"] .ctl b{color:var(--ink);font-weight:500}
+:root[data-theme="clean"] .settings summary,
+:root[data-theme="clean"] .glyph-group h3{
+  font-family:var(--sans);font-size:11.5px;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--muted);
+}
+:root[data-theme="clean"] .sidebar{--leiste-grund:color-mix(in srgb, var(--surface) 70%, var(--paper))}
+:root[data-theme="clean"] .nav-item[aria-current="page"]{background:color-mix(in srgb, var(--surface-2) 80%, var(--line))}
+:root[data-theme="clean"] .nav-item[aria-current="page"] .ic{color:var(--ink)}
+:root[data-theme="clean"] .nav-kopf,
+:root[data-theme="clean"] .einst-kopf{font-family:var(--sans);font-size:11.5px;font-weight:600;letter-spacing:.04em}
+:root[data-theme="clean"] .nav-zahl,
+:root[data-theme="clean"] .hand-set,
+:root[data-theme="clean"] .einst-wert{font-family:var(--sans);font-size:12.5px;font-variant-numeric:tabular-nums}
+:root[data-theme="clean"] .segment{border-color:transparent;border-radius:9px}
+:root[data-theme="clean"] .segment button[aria-checked="true"]{box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.06)}
+:root[data-theme="clean"] .editor-top{background:var(--surface)}
+:root[data-theme="clean"] .btn{border-color:var(--line);box-shadow:none;font-weight:500;border-radius:8px}
+:root[data-theme="clean"] .btn:hover{border-color:var(--line-strong);background:var(--surface)}
+:root[data-theme="clean"] .btn:active{transform:none;background:var(--surface-2)}
+:root[data-theme="clean"] .btn-primary{box-shadow:none;border-color:var(--accent)}
+:root[data-theme="clean"] .btn-primary:hover{background:color-mix(in srgb,var(--accent) 88%,#000);border-color:transparent}
+:root[data-theme="clean"] select,
+:root[data-theme="clean"] input[type=text]{border-color:var(--line);border-radius:8px}
+:root[data-theme="clean"] .doc-card,
+:root[data-theme="clean"] .folder-card,
+:root[data-theme="clean"] .glyph-cell{box-shadow:none}
+:root[data-theme="clean"] .doc-card:hover,
+:root[data-theme="clean"] .folder-card:hover,
+:root[data-theme="clean"] .glyph-cell:hover{transform:none;box-shadow:none;border-color:var(--line-strong)}
+:root[data-theme="clean"] .doc-name,
+:root[data-theme="clean"] .folder-name{font-weight:500}
+:root[data-theme="clean"] .page-head h1{font-size:28px;font-weight:600;letter-spacing:-.025em}
+:root[data-theme="clean"] .stage-bar{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-theme="clean"] .tool.is-active{background:var(--surface-2);border-color:transparent;box-shadow:none;color:var(--ink)}
+:root[data-theme="clean"] .tool:hover{background:var(--surface-2)}
+:root[data-theme="clean"] input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line-strong)}
+:root[data-theme="clean"] input[type=range]::-webkit-slider-thumb{width:16px;height:16px;margin-top:-7px;border:1.5px solid var(--ink);background:var(--surface);box-shadow:none}
+:root[data-theme="clean"] input[type=range]::-moz-range-track{height:2px;background:var(--line-strong)}
+:root[data-theme="clean"] input[type=range]::-moz-range-thumb{border:1.5px solid var(--ink);background:var(--surface)}
+:root[data-theme="clean"] .text-input{background:var(--paper)}
+:root[data-theme="clean"] .paper-wrap{box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.06)}
+:root[data-theme="clean"] .modal-card,
+:root[data-theme="clean"] .popup{border-color:var(--line)}
+
+/* ---------- Glas: Oskars Dashboard-System ----------
+ *
+ * Übernommen aus dem Life-Dashboard (DESIGN.md), Werte wörtlich. Es ist
+ * dunkelzuerst gebaut: der Grundsatz ist dunkel, hell kommt über die
+ * Systemabfrage — genau wie dort.
+ *
+ * Drei Sachen daraus sind keine Geschmacksfrage und bleiben so:
+ *  - 14px Unschärfe, nicht die üblichen 30–40. Der Wert kommt aus Apples
+ *    iOS-26-Kit (Frost 7 bei Refraction 100) und bedeutet wenig Trübung,
+ *    viel Durchsicht. Mehr macht Milchglas daraus.
+ *  - Die Schattenfolge der Karte: Glanz oben links, Gegenglanz unten
+ *    rechts, Haarlinie, Tiefe innen unten, Schlagschatten außen.
+ *  - Jede Farbe braucht eine Hell-Variante. Feste Werte sind für Dunkel
+ *    getunt und werden auf hellem Glas blass.
+ *
+ * PenType kennt --radius (kleine Bauteile) und --radius-lg (Karten); im
+ * Dashboard heißen sie --radius-in (14) und --radius (22).
+ */
+:root[data-theme="glas"]{
+  --paper:#0f1115;
+  --surface:#171a21;
+  --surface-2:#1d212b;
+  --line:#262b36;
+  --line-strong:#39404f;
+  --ink:#e7e9ee;
+  --ink-2:#b6bcc9;
+  --muted:#8b93a3;
+  --accent:#6ea8fe;
+  --accent-soft:#1a2740;
+  --danger:#f2778a;
+  --glyph-ink:#9dc4ff;
+  --glyph-rule:rgba(70,78,92,1);
+  --radius:14px;
+  --radius-lg:22px;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.35);
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+  --shadow-lg:0 14px 38px rgba(0,0,0,.42);
+
+  --glass-a:rgba(255,255,255,.085);
+  --glass-b:rgba(255,255,255,.035);
+  --glass-edge:rgba(255,255,255,.26);
+  --glass-line:rgba(255,255,255,.09);
+  --glass-cap:rgba(255,255,255,.13);
+  --glass-depth:rgba(0,0,0,.14);
+  --glass-shadow:0 14px 38px rgba(0,0,0,.42);
+  --glass-blur:14px;
+  --glass-sat:210%;
+  --mood:var(--accent);
+}
+@media (prefers-color-scheme: light){
+  :root[data-theme="glas"]{
+    --paper:#f4f5f8;
+    --surface:#ffffff;
+    --surface-2:#f7f8fb;
+    --line:#e6e8ee;
+    --line-strong:#ccd1dd;
+    --ink:#1b1f27;
+    --ink-2:#4a515e;
+    --muted:#6a7180;
+    --accent:#2f6bff;
+    --accent-soft:#e6edff;
+    --danger:#c2334d;
+    --glyph-ink:#1e3a6b;
+    --glyph-rule:rgba(204,209,221,1);
+    --shadow:0 10px 30px rgba(20,30,60,.08);
+    --shadow-lg:0 8px 24px rgba(20,30,60,.10);
+
+    --glass-a:rgba(255,255,255,.78);
+    --glass-b:rgba(255,255,255,.5);
+    --glass-edge:rgba(255,255,255,.95);
+    --glass-line:rgba(11,15,25,.09);
+    --glass-cap:rgba(255,255,255,.72);
+    --glass-depth:rgba(20,30,60,.05);
+    --glass-shadow:0 8px 24px rgba(20,30,60,.10);
+  }
+}
+
+/*
+ * Der Farbverlauf dahinter. --mood setzt jede Ansicht selbst (siehe
+ * moodSetzen() in js/main.js) — das ist der Kniff, der die Oberfläche
+ * lebendig macht. Erlaubt sind nur Grün, Türkis, Blau, Lila; Orange als
+ * Fläche war im Dashboard ausdrücklich abgelehnt.
+ */
+:root[data-theme="glas"] body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  transition:background .6s ease;
+  background:
+    radial-gradient(95vw 75vh at 10% -12%, color-mix(in srgb, var(--mood) 30%, transparent), transparent 62%),
+    radial-gradient(75vw 65vh at 102% 6%, color-mix(in srgb, var(--mood) 18%, transparent), transparent 60%);
+}
+
+/*
+ * Das Glas selbst. Nur die Karten der Oberfläche — die Seitenvorschau
+ * bleibt Papier, sonst schaut man durch das eigene Blatt hindurch.
+ */
+:root[data-theme="glas"] .doc-card,
+:root[data-theme="glas"] .modal-card,
+:root[data-theme="glas"] .popup,
+:root[data-theme="glas"] .gate-card,
+:root[data-theme="glas"] .glyph-cell{
+  background:linear-gradient(170deg, var(--glass-a), var(--glass-b));
+  backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border-color:transparent;
+  box-shadow:
+    inset 1px 1.5px 0 var(--glass-edge),
+    inset -1px -1px 0 var(--glass-cap),
+    inset 0 0 0 1px var(--glass-line),
+    inset 0 -16px 30px var(--glass-depth),
+    var(--glass-shadow);
+}
+:root[data-theme="glas"] .topbar{
+  background:linear-gradient(170deg, var(--glass-a), var(--glass-b));
+  backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border-bottom:1px solid var(--glass-line);
+}
+:root[data-theme="glas"] .sidebar{
+  --leiste-grund:var(--surface);
+  background:linear-gradient(170deg, var(--glass-a), var(--glass-b));
+  backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border-right:1px solid var(--glass-line);
+}
+:root[data-theme="glas"] .nav-item[aria-current="page"]{background:var(--glass-cap);color:var(--accent);box-shadow:inset 1px 1px 0 var(--glass-edge)}
+:root[data-theme="glas"] .glyph-cell:hover{border-color:transparent}
+
+
+/*
+ * iOS zoomt automatisch heran, sobald ein Eingabefeld mit weniger als 16px
+ * Schriftgröße den Fokus bekommt — und zoomt danach nicht wieder heraus.
+ * "maximum-scale" im Viewport wird seit iOS 10 ignoriert; die einzige
+ * verlässliche Abhilfe ist, dass alle bedienbaren Felder mindestens 16px
+ * groß sind. Nur auf Zeigegeräten ohne Feineingabe, damit die Oberfläche
+ * am Schreibtisch kompakt bleibt.
+ */
+*,*::before,*::after{box-sizing:border-box}
+/*
+ * Ohne das zoomt iOS bei zwei schnellen Tipps auf denselben Knopf — beim
+ * Umschalten zwischen Reitern oder beim mehrfachen Würfeln passiert das
+ * dauernd. Auf der Seitenvorschau bleibt Zoomen mit zwei Fingern erlaubt.
+ */
+button,select,label,.tab,summary,[role="button"]{touch-action:manipulation}
+input,textarea,[contenteditable="true"]{
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;
+}
+/* Das hidden-Attribut muss jedes display: aus den Komponenten schlagen. */
+[hidden]{display:none !important}
+html,body{height:100%}
+/*
+ * Auf der Bedienoberfläche gibt es nichts auszuwählen.
+ *
+ * Auf dem iPad reicht eine liegengebliebene Berührung, und Safari fängt
+ * an, Beschriftungen zu markieren — samt „Kopieren / Nachschlagen /
+ * Übersetzen". Das passierte ausgerechnet beim Schreiben: wer eine
+ * Verbindung wie „tl" eingibt, legt für den zweiten Buchstaben die Hand
+ * neu auf, und die Auswahl sprang auf die Knöpfe darüber. Danach hing die
+ * Eingabe, bis man die Markierung wegtippte.
+ *
+ * Eingabefelder bleiben ausdrücklich auswählbar — dort will man Text
+ * markieren und kopieren können.
+ */
+body{
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+  margin:0;
+  font-family:var(--sans);
+  font-size:15px;
+  line-height:1.5;
+  color:var(--ink);
+  background:var(--paper);
+  -webkit-font-smoothing:antialiased;
+  -webkit-text-size-adjust:100%;
+  overscroll-behavior:none;
+}
+h1,h2,h3{margin:0;font-weight:640;letter-spacing:-.015em}
+h1{font-size:26px}
+h2{font-size:18px}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+
+/* ---------- Icons ---------- */
+/* Die Linien-Icons aus dem Sprite oben in index.html. Sie nehmen die
+   Textfarbe an, also passen sie sich jedem Design von selbst an. */
+.ic{width:18px;height:18px;flex:none;display:inline-block;vertical-align:middle}
+.brand-mark .ic{width:24px;height:24px;color:var(--accent);display:block}
+.gate-mark .ic{width:40px;height:40px;color:var(--accent)}
+.empty-art .ic{width:44px;height:44px}
+.tut-icon .ic{width:40px;height:40px;color:var(--accent)}
+.folder-icon .ic{width:24px;height:24px;color:var(--ink-2);display:block}
+.btn .ic{width:16px;height:16px;margin-top:-2px}
+.mini-knopf .ic{width:18px;height:18px;margin-right:4px}
+
+/* ---------- Seitenleiste ---------- */
+/*
+ * Fest am linken Rand, der Inhalt rückt um ihre Breite ein. Im Editor,
+ * eingeklappt und auf schmalen Geräten ist sie weg; dann steht oben die
+ * schmale .topbar mit dem Knopf, der sie wieder holt.
+ */
+:root{--leiste-b:260px}
+.sidebar{
+  position:fixed;z-index:45;left:0;top:var(--ank-h);bottom:0;width:var(--leiste-b);
+  display:flex;flex-direction:column;gap:2px;
+  padding:calc(10px + var(--safe-top)) 12px calc(12px + var(--safe-bottom));
+  --leiste-grund:color-mix(in srgb, var(--surface) 55%, var(--paper));
+  background:var(--leiste-grund);
+  border-right:1px solid var(--line);
+  overflow-y:auto;overscroll-behavior:contain;
+}
+#views{margin-left:var(--leiste-b)}
+body.leiste-zu .sidebar{display:none}
+body.leiste-zu #views{margin-left:0}
+
+.brand{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 0 0 6px}
+.brand-mark{line-height:1}
+.brand-name{font-family:var(--serif);font-size:18px;letter-spacing:.01em;font-weight:600}
+.brand .icon-btn{margin-left:auto}
+
+.nav-neu{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0 10px;min-height:42px}
+.nav-neu .ic{width:16px;height:16px;margin:0}
+.nav-kopf{
+  margin:14px 10px 4px;font-size:11px;font-weight:600;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--muted);
+}
+.nav-item{
+  appearance:none;border:0;background:transparent;cursor:pointer;
+  display:flex;align-items:center;gap:10px;width:100%;min-height:42px;
+  padding:0 10px;border-radius:8px;text-align:left;
+  font-size:14.5px;color:var(--ink-2);
+}
+.nav-item:hover{background:var(--surface-2);color:var(--ink)}
+.nav-item[aria-current="page"]{background:var(--surface-2);color:var(--ink);font-weight:560}
+.nav-item .ic{color:var(--muted)}
+.nav-item[aria-current="page"] .ic{color:var(--accent)}
+.nav-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-zahl{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nav-leise{color:var(--muted)}
+.nav-ordner{display:flex;flex-direction:column;gap:2px}
+.nav-rest{flex:1;min-height:16px}
+
+.hand-karte{
+  appearance:none;cursor:pointer;text-align:left;width:100%;
+  display:flex;flex-direction:column;gap:6px;margin-bottom:4px;padding:11px 12px;
+  border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink);
+}
+.hand-karte:hover{border-color:var(--line-strong)}
+.hand-karte[aria-current="page"]{border-color:var(--accent)}
+.hand-kopf{display:flex;align-items:center;gap:8px;font-weight:560;font-size:14.5px}
+.hand-set{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Schmale Leiste oben — nur ohne Seitenleiste, nie im Editor. */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  height:calc(var(--topbar-h) + var(--safe-top));
+  display:none;align-items:center;gap:8px;
+  padding:var(--safe-top) 12px 0 6px;
+  background:color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter:saturate(180%) blur(14px);
+  -webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line);
+}
+body.leiste-zu .topbar{display:flex}
+body[data-view="editor"] .topbar{display:none !important}
+.topbar-titel{font-weight:600;font-size:15px}
+.topbar .icon-btn{width:44px;height:44px}
+
+.nav-schleier{position:fixed;inset:0;z-index:44;background:rgba(0,0,0,.28)}
+
+/* Editor: eigene Kopfleiste statt der App-Leiste. */
+.editor-top{
+  height:var(--topbar-h);display:flex;align-items:center;gap:4px;
+  padding:0 14px 0 18px;padding-top:var(--safe-top);box-sizing:content-box;
+  background:var(--surface);border-bottom:1px solid var(--line);
+}
+/* Zurück nur, wenn keine Seitenleiste dasteht — sonst ist sie der Weg. */
+.editor-zurueck{display:none}
+body.leiste-zu .editor-zurueck{display:inline-flex}
+.editor-zurueck{
+  appearance:none;border:0;background:transparent;cursor:pointer;flex:none;
+  margin-left:-12px;align-items:center;gap:2px;min-height:44px;padding:0 10px 0 4px;
+  border-radius:8px;color:var(--accent);font-size:15px;font-weight:540;
+}
+.editor-zurueck .ic{width:22px;height:22px}
+.editor-zurueck:hover{background:var(--surface-2)}
+.editor-top .title-input{flex:1;min-width:0;margin-right:12px;padding-left:0;font-size:17px;font-weight:600}
+.editor-top .title-input:focus{padding-left:11px}
+.editor-top .pager{margin-right:6px;padding-right:10px;border-right:1px solid var(--line)}
+.editor-top .icon-btn{width:40px;height:40px}
+.editor-top #btn-export{display:inline-flex;align-items:center;gap:6px;margin-left:10px;min-height:36px}
+.editor-top #btn-export .ic{width:16px;height:16px;margin:0}
+
+/* ---------- App-Icon-Wahl (Zugang und Einstellungen) ---------- */
+.icon-block{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}
+.icon-block-titel{font-size:12.5px;color:var(--muted)}
+.icon-wahl{display:flex;gap:10px;flex-wrap:wrap}
+.icon-option{
+  appearance:none;cursor:pointer;background:transparent;border:0;padding:4px;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  font-size:12px;color:var(--ink-2);border-radius:14px;
+}
+.icon-option img{width:52px;height:52px;border-radius:12px;box-shadow:0 0 0 1px var(--line);background:#fff}
+.icon-option[aria-checked="true"]{color:var(--ink);font-weight:560}
+.icon-option[aria-checked="true"] img{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
+
+/* ---------- Einstellungen ---------- */
+.einst{display:flex;flex-direction:column;gap:24px;max-width:720px}
+.einst-gruppe{display:flex;flex-direction:column;gap:8px}
+.einst-kopf{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.einst-karte{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg)}
+.einst-zeile{display:flex;align-items:center;gap:12px;min-height:58px;padding:9px 16px;flex-wrap:wrap}
+.einst-zeile + .einst-zeile{border-top:1px solid var(--line)}
+.einst-text{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.einst-text small{font-size:12.5px;color:var(--muted)}
+.einst-wert{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.segment{display:flex;gap:2px;padding:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px}
+.segment button{
+  appearance:none;border:0;background:transparent;cursor:pointer;
+  min-height:36px;padding:0 14px;border-radius:7px;font-size:14px;color:var(--ink-2);
+}
+.segment button[aria-checked="true"]{background:var(--surface);color:var(--ink);font-weight:560;box-shadow:var(--shadow-sm),0 0 0 1px var(--line)}
+
+/* ---------- Layout ---------- */
+.view{max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+#view-editor{max-width:none;padding:0}
+
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.sub{color:var(--muted);font-size:14px;margin-top:4px}
+.head-actions{display:flex;gap:8px;align-items:center}
+
+/* ---------- Buttons ---------- */
+.btn{
+  appearance:none;cursor:pointer;
+  padding:8px 15px;border-radius:9px;
+  border:1px solid var(--line-strong); background:var(--surface); color:var(--ink);
+  font-size:14px;font-weight:520;
+  transition:background .14s, border-color .14s, transform .06s;
+  box-shadow:var(--shadow-sm);
+}
+.btn:hover{background:var(--surface-2)}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(34,67,122,.28)}
+.btn-primary:hover{background:color-mix(in srgb, var(--accent) 88%, #000)}
+.btn-sm{padding:6px 11px;font-size:13px;border-radius:8px}
+.btn-danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,var(--line))}
+.icon-btn{
+  appearance:none;border:1px solid transparent;background:transparent;cursor:pointer;
+  width:32px;height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;
+  color:var(--ink-2);font-size:15px;
+}
+.icon-btn:hover{background:var(--surface-2);border-color:var(--line);color:var(--ink)}
+select,input[type=text],.title-input{
+  appearance:none;background:var(--surface);border:1px solid var(--line-strong);
+  border-radius:9px;padding:7px 11px;font-size:14px;
+}
+select{padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 15px) 51%,calc(100% - 10px) 51%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+
+/* ---------- Dokumentliste ---------- */
+.doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.doc-card{
+  position:relative;text-align:left;cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);
+  padding:0;overflow:hidden;box-shadow:var(--shadow-sm);
+  transition:transform .16s cubic-bezier(.2,.8,.3,1), box-shadow .16s, border-color .16s;
+  appearance:none;
+}
+.doc-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--line-strong)}
+.doc-thumb{aspect-ratio:1/1.414;background:var(--surface-2);border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+.doc-thumb canvas{width:100%;height:100%;display:block;object-fit:cover}
+.doc-meta{padding:11px 13px 13px}
+.doc-name{font-weight:580;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-date{color:var(--muted);font-size:12.5px;margin-top:2px}
+.doc-del{position:absolute;top:8px;right:8px;background:color-mix(in srgb,var(--surface) 85%,transparent);backdrop-filter:blur(6px);opacity:0;transition:opacity .14s}
+.doc-card:hover .doc-del{opacity:1}
+
+/* Auswahlmodus: ein Tipp wählt, statt zu öffnen. */
+.doc-grid.waehlen .doc-del{display:none}
+.doc-grid.waehlen .doc-card:hover{transform:none}
+.auswahl-haken{
+  position:absolute;top:9px;left:9px;width:24px;height:24px;border-radius:50%;
+  border:2px solid var(--line-strong);background:color-mix(in srgb,var(--surface) 85%,transparent);
+  display:none;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;
+}
+.doc-grid.waehlen .auswahl-haken{display:flex}
+.doc-card.gewaehlt{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.doc-card.gewaehlt .auswahl-haken{background:var(--accent);border-color:var(--accent)}
+.auswahl-leiste{
+  position:sticky;bottom:14px;z-index:5;margin:18px auto 0;width:fit-content;max-width:100%;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:9px 12px;border-radius:14px;background:var(--surface);
+  border:1px solid var(--line-strong);box-shadow:var(--shadow);
+}
+.auswahl-leiste #auswahl-zahl{font-size:14px;font-weight:560;margin-right:4px}
+.btn-gefahr{color:var(--danger)}
+.korb-leer{color:var(--muted);font-size:14px;grid-column:1/-1;margin:6px 0}
+.btn-gefahr:disabled{opacity:.45}
+
+.crumb{margin-bottom:4px}
+.crumb-back{
+  appearance:none;border:0;background:transparent;cursor:pointer;padding:0;
+  font-size:13px;color:var(--accent);
+}
+.crumb-back:hover{text-decoration:underline}
+
+.folder-card{
+  appearance:none;cursor:pointer;position:relative;text-align:left;
+  display:flex;align-items:center;gap:12px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);
+  padding:16px 14px;box-shadow:var(--shadow-sm);
+  transition:transform .16s cubic-bezier(.2,.8,.3,1), box-shadow .16s, border-color .16s;
+}
+.folder-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--line-strong)}
+.folder-icon{font-size:26px;line-height:1;flex:0 0 auto}
+.folder-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.folder-name{font-weight:580;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder-count{color:var(--muted);font-size:12.5px}
+.folder-menu{flex:0 0 auto;opacity:0;transition:opacity .14s}
+.folder-card:hover .folder-menu{opacity:1}
+
+.empty{text-align:center;padding:70px 20px;color:var(--muted)}
+.empty-art{font-size:44px;margin-bottom:12px;opacity:.6}
+.empty h2{color:var(--ink);margin-bottom:6px}
+.empty-actions{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+
+/* ---------- Editor ---------- */
+/* --ank-h ist 0, solange kein Hinweis steht — die Rechnung gilt also für
+   beide Fälle und braucht keine zweite Regel. */
+.editor-shell{
+  display:grid;grid-template-columns:300px 1fr;
+  height:calc(100vh - var(--topbar-h) - var(--safe-top) - var(--ank-h));
+  height:calc(100dvh - var(--topbar-h) - var(--safe-top) - var(--ank-h));
+}
+/* Auf schmalen Geräten liegen Text und Papier übereinander und werden
+   umgeschaltet — sonst müsste man an allen Reglern vorbeiscrollen,
+   um die eigene Handschrift zu sehen. */
+.pane-switch{display:none}
+.side{
+  border-right:1px solid var(--line);background:var(--surface);
+  display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;min-width:0;
+}
+.side-head{display:flex;gap:6px;align-items:center;padding:12px 12px 8px}
+/*
+ * 16px, und zwar überall, nicht nur auf Touchgeräten: iOS zoomt beim
+ * Antippen jedes Formularfeldes, das kleiner gesetzt ist, und zoomt nicht
+ * von selbst zurück. Eine Regel in einem @media-Block weiter oben half
+ * nicht — die Komponentenregeln stehen später in der Datei und gewinnen.
+ * Unbedingte 16px sind gegen diese Art Fehler immun.
+ */
+.title-input{flex:1;font-weight:600;font-size:16px;border-color:transparent;background:transparent}
+.title-input:hover{border-color:var(--line)}
+.title-input:focus{border-color:var(--accent);background:var(--surface);outline:none}
+
+.text-input{
+  margin:0 12px;min-height:210px;resize:vertical;
+  border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--surface-2);padding:12px;
+  font-size:16px;line-height:1.6;font-family:var(--sans);   /* siehe .title-input */
+}
+.text-input:focus{outline:none;border-color:var(--accent);background:var(--surface)}
+
+.warn{
+  margin:10px 12px 0;padding:10px 12px;border-radius:var(--radius);
+  background:color-mix(in srgb,var(--danger) 10%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--danger) 28%,var(--line));
+  font-size:13px;display:flex;gap:10px;align-items:center;
+}
+.warn-body{flex:1;min-width:0}
+.warn strong{color:var(--danger)}
+#missing-chars{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+
+.settings{border-top:1px solid var(--line);margin-top:14px}
+.settings summary{
+  padding:12px 14px;cursor:pointer;font-weight:580;font-size:13.5px;
+  color:var(--ink-2);list-style:none;user-select:none;display:flex;align-items:center;gap:7px;
+}
+.settings summary::-webkit-details-marker{display:none}
+.settings summary::before{content:"›";display:inline-block;transition:transform .18s;color:var(--muted)}
+.settings[open] summary::before{transform:rotate(90deg)}
+.settings summary:hover{color:var(--ink)}
+.ctl-grid{padding:0 14px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+/*
+ * minmax(0,…) und min-width:0: ein Auswahlfeld ist sonst so breit wie
+ * sein längster Eintrag. „Meine Handschrift (Varianten) (185)" schob die
+ * ganze Spalte über den Rand, und Safari ließ sie seitlich wackeln.
+ */
+.ctl{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;font-size:12.5px;color:var(--muted)}
+.ctl select{width:100%;min-width:0;text-overflow:ellipsis}
+.ctl > span{display:flex;justify-content:space-between;align-items:baseline}
+.ctl b{color:var(--ink-2);font-weight:560;font-variant-numeric:tabular-nums}
+.ctl-row{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink-2);font-size:13px;cursor:pointer}
+.ctl-row input{margin:0;accent-color:var(--accent);width:16px;height:16px}
+
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;cursor:pointer;
+}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line-strong);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent);margin-top:-6px;box-shadow:var(--shadow-sm)}
+input[type=range]::-moz-range-track{height:3px;background:var(--line-strong);border-radius:2px}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent)}
+
+.swatches{display:flex;gap:7px;flex-wrap:wrap}
+.swatches.sm{gap:5px}
+.sw{width:23px;height:23px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.swatches.sm .sw{width:19px;height:19px}
+.sw[aria-pressed="true"]{border-color:var(--ink);transform:scale(1.06)}
+
+/* ---------- Stage / Papier ---------- */
+/*
+ * min-height:0 ist hier keine Kosmetik: ohne das wächst .paper-scroll mit
+ * seinem Inhalt statt zu scrollen, weil ein Flex-Element von sich aus nicht
+ * unter seine Inhaltshöhe schrumpft. Mit einer Seite fiel das nie auf —
+ * mit allen Seiten untereinander scrollt sonst gar nichts.
+ */
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--paper)}
+/*
+ * Die Werkzeuge schweben als Leiste über der Seite statt als zweite volle
+ * Zeile unter der Kopfleiste — das waren zwei Balken übereinander, und
+ * oben wirkte es gequetscht. Oben und nicht unten: beim Antwortfeld
+ * schiebt sich auf dem iPad die Tastatur über die untere Hälfte.
+ */
+.stage{position:relative}
+.stage-bar{
+  position:absolute;z-index:6;top:12px;left:50%;transform:translateX(-50%);
+  width:max-content;max-width:calc(100% - 24px);
+  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+  padding:5px;border:1px solid var(--line);border-radius:14px;
+  background:color-mix(in srgb,var(--surface) 94%,transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:var(--shadow);
+}
+.tools{display:flex;align-items:center;gap:3px}
+.tool{
+  appearance:none;border:1px solid transparent;background:transparent;cursor:pointer;
+  width:34px;height:34px;border-radius:9px;font-size:15px;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.tool:hover{background:var(--surface)}
+.tool.is-active{background:var(--surface);border-color:var(--line-strong);box-shadow:var(--shadow-sm)}
+.tool-sep{width:1px;height:20px;background:var(--line);margin:0 5px}
+.tool-opts{display:flex;align-items:center;gap:10px;margin-left:8px;padding-left:10px;border-left:1px solid var(--line)}
+.tool-opts input[type=range]{width:88px}
+.tool-size-val{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:44px}
+.pager{display:flex;align-items:center;gap:2px;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+
+.paper-scroll{flex:1;min-height:0;overflow:auto;padding:26px;padding-top:78px;padding-bottom:calc(26px + var(--safe-bottom));display:flex;justify-content:center;align-items:flex-start;-webkit-overflow-scrolling:touch}
+/* Seiten liegen untereinander und werden gescrollt, nicht durchgeblättert. */
+.paper-pages{display:flex;flex-direction:column;align-items:center;gap:26px}
+.paper-num{
+  position:absolute;right:8px;bottom:6px;z-index:2;pointer-events:none;
+  font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;
+}
+.paper-wrap{
+  position:relative;flex:0 0 auto;
+  box-shadow:var(--shadow-lg);border-radius:3px;overflow:hidden;
+  background:#fff;
+}
+.paper-wrap canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.paper-wrap canvas.base{position:relative}
+.paper-wrap canvas[data-layer="annot"]{cursor:crosshair}
+/*
+ * Im Ansehen-Modus muss die oberste Ebene Tipper annehmen, sonst lässt sich
+ * kein Bild anfassen — vorher stand hier pointer-events:none, und damit kam
+ * kein Fingertipp je an.
+ *
+ * touch-action entscheidet dabei, wer die Geste bekommt: „pan-y pinch-zoom"
+ * heißt, der Browser scrollt und zoomt weiter wie gewohnt, ein Tipp erreicht
+ * uns aber trotzdem. Erst wenn ein Bild ausgewählt ist, nimmt die Seite die
+ * Geste ganz an sich (touch-action:none) — sonst würde ein senkrechter Zug
+ * am Bild die Seite scrollen statt das Bild zu bewegen.
+ */
+.paper-wrap.view-only canvas[data-layer="annot"]{
+  cursor:default;
+  touch-action:pan-y pinch-zoom;
+}
+.paper-wrap.hat-bild.view-only canvas[data-layer="annot"]{cursor:grab}
+.paper-wrap.bild-aktiv.view-only canvas[data-layer="annot"]{
+  touch-action:none;cursor:move;
+}
+
+/* ---------- Handschrift ---------- */
+.progress-row{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.progress{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .3s cubic-bezier(.2,.8,.3,1)}
+.progress-label{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 auto}
+
+/* ---------- Zugangscode ---------- */
+.gate{
+  position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;
+  background:var(--paper);padding:24px;
+}
+.gate-card{
+  display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:32px 28px;box-shadow:var(--shadow-lg);max-width:320px;width:100%;
+}
+.gate-mark{font-size:34px;line-height:1}
+.gate-card h1{margin:0;font-size:20px}
+.gate-card p{margin:0;font-size:13.5px;color:var(--ink-2)}
+.gate-card input{
+  width:150px;text-align:center;letter-spacing:.5em;text-indent:.5em;
+  font-size:26px;padding:10px 8px;border:1px solid var(--line-strong);
+  border-radius:var(--radius);background:var(--surface-2);color:var(--ink);
+}
+.gate-card input:focus{outline:none;border-color:var(--accent);background:var(--surface)}
+.gate-error{color:var(--danger)}
+
+
+.cap-help{margin:0 0 16px;font-size:13px;color:var(--ink-2)}
+.cap-help summary{cursor:pointer;color:var(--accent);padding:4px 0}
+.cap-help ul{margin:6px 0 0;padding-left:20px;line-height:1.65}
+.cap-help li+li{margin-top:4px}
+
+/* Hinweis und Knopf gehören zusammen: der Hinweis sagt, was fehlt, der
+   Knopf daneben erledigt es. Am Handy untereinander. */
+.variant-row{display:flex;gap:12px;align-items:center;margin:0 0 20px}
+.variant-row .variant-note{flex:1;margin:0}
+.variant-row .btn{flex:0 0 auto}
+@media (max-width:560px){
+  .variant-row{flex-direction:column;align-items:stretch}
+}
+.variant-note{
+  font-size:13px;line-height:1.5;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--line);
+  border-left:3px solid var(--accent);
+  border-radius:0 var(--radius) var(--radius) 0;
+  padding:11px 14px;margin:0 0 20px;
+}
+.variant-note strong{color:var(--accent)}
+.charset-bar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:24px}
+.cs-toggle{
+  appearance:none;cursor:pointer;padding:5px 12px;border-radius:999px;font-size:13px;
+  border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);
+}
+.cs-toggle[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:560}
+
+.glyph-group{margin-bottom:30px}
+.glyph-group h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:11px;font-weight:600}
+.glyph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:9px}
+/* Verbindungen sind breiter als hoch */
+.glyph-grid.wide{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+.glyph-grid.wide .glyph-cell{aspect-ratio:1.55}
+.glyph-cell{
+  appearance:none;cursor:pointer;position:relative;
+  aspect-ratio:1;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--radius);
+  display:flex;align-items:center;justify-content:center;padding:6px;
+  transition:transform .14s cubic-bezier(.2,.8,.3,1), box-shadow .14s, border-color .14s;
+}
+.glyph-cell:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--accent)}
+.glyph-cell canvas{width:100%;height:100%;display:block}
+.glyph-cell .todo{font-size:21px;color:var(--line-strong);font-family:var(--serif)}
+.glyph-cell.done{border-color:color-mix(in srgb,var(--accent) 26%,var(--line))}
+.glyph-cell .vcount{
+  position:absolute;bottom:4px;right:5px;font-size:10px;color:var(--muted);
+  background:var(--surface-2);border-radius:5px;padding:0 4px;line-height:14px;
+}
+.glyph-cell .label{position:absolute;top:4px;left:6px;font-size:10px;color:var(--muted)}
+
+/* ---------- Konnektor ---------- */
+.konnektor-card{width:min(520px,100%)}
+.konnektor-body{padding:18px 20px 22px;display:flex;flex-direction:column;gap:14px}
+.konnektor-body p{font-size:14px;line-height:1.55;color:var(--ink-2)}
+.konnektor-feld{display:flex;flex-direction:column;gap:6px}
+.konnektor-feld span{font-size:12px;color:var(--muted)}
+.konnektor-feld textarea{
+  width:100%;resize:none;font-size:13px;line-height:1.5;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:10px;border:1px solid var(--line-strong);border-radius:var(--radius);
+  background:var(--surface-2);color:var(--ink);word-break:break-all;
+}
+.konnektor-schritte{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.konnektor-schritte li{font-size:13px;line-height:1.5;color:var(--ink-2)}
+.konnektor-tipp{font-size:13px;color:var(--muted);line-height:1.5}
+.konnektor-warn{
+  font-size:12.5px;line-height:1.5;
+  border-left:3px solid var(--danger);padding-left:10px;
+}
+
+/* ---------- Anleitung ---------- */
+.tut-card{width:min(520px,100%)}
+.tut-body{padding:26px 24px 22px;text-align:center}
+.tut-icon{font-size:40px;line-height:1;display:block;margin-bottom:14px}
+.tut-text{font-size:15px;line-height:1.6;color:var(--ink-2)}
+.tut-list{
+  margin:14px 0 0;padding:0;list-style:none;text-align:left;
+  display:flex;flex-direction:column;gap:8px;
+}
+.tut-list li{
+  font-size:13.5px;line-height:1.5;color:var(--ink-2);
+  padding-left:20px;position:relative;
+}
+.tut-list li::before{content:"›";position:absolute;left:6px;color:var(--accent);font-weight:700}
+.tut-dots{display:flex;gap:6px;align-items:center}
+.tut-dots i{width:6px;height:6px;border-radius:999px;background:var(--line-strong);transition:background .18s,width .18s}
+.tut-dots i.on{background:var(--accent);width:16px}
+
+/* ---------- Modal ---------- */
+.modal{
+  position:fixed;inset:0;z-index:100;
+  background:rgba(20,18,15,.5);backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  animation:fade .16s ease;
+}
+@keyframes fade{from{opacity:0}}
+.modal-card{
+  background:var(--surface);border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-lg);width:min(760px,100%);max-height:92vh;
+  display:flex;flex-direction:column;overflow:hidden;
+  animation:pop .2s cubic-bezier(.2,.9,.3,1);
+}
+@keyframes pop{from{transform:scale(.97) translateY(6px);opacity:0}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.modal-foot{display:flex;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);background:var(--surface-2)}
+.modal-foot .btn{white-space:nowrap}
+.lbl-short{display:none}
+.grow{flex:1}
+
+.cap-body{flex:1;display:grid;grid-template-columns:1fr 210px;gap:18px;padding:18px;overflow:auto;align-content:start}
+/* Block und Knöpfe als eine Einheit — kurze Wege beim Schreiben. */
+.cap-stage{display:flex;align-items:flex-start;gap:12px;justify-content:center}
+/* Im Verbund nicht mehr selbst zentrieren, sonst klafft eine Lücke zu den
+   Knöpfen — genau die Strecke, die hier eingespart werden soll. */
+.cap-stage .cap-canvas-wrap{margin:0}
+.cap-actions{display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
+.cap-actions .btn{white-space:nowrap;padding:9px 13px;font-size:13.5px}
+.cap-actions #cap-next{font-weight:600}
+.cap-actions #cap-prev{margin-top:6px;opacity:.75}
+
+.cap-canvas-wrap{
+  background:var(--surface-2);border:1px solid var(--line);
+  border-radius:var(--radius);overflow:hidden;
+  /* Der Block bestimmt, wie groß man schreibt — deshalb einstellbar. */
+  max-width:var(--pad-max, 100%);
+  margin:0 auto;
+  /* Ohne das zieht das Raster den Block auf die Höhe der Spalte daneben,
+     und aus einem kleinen Schreibfeld wird ein hoher leerer Kasten. */
+  align-self:start;
+}
+/*
+ * Die Breiten sind gemessen, nicht geschätzt. Zwei Bildschirmfotos
+ * desselben iPads — einmal in GoodNotes geschrieben, einmal im Block:
+ *
+ *   GoodNotes, 25-pt-Linien im Abstand von 227,5 Bildpunkten
+ *     -> 25,8 Bildpunkte je Millimeter
+ *   ein „H" darin 110 Bildpunkte hoch, der Strich 12 breit
+ *     -> 4,26 mm hoch mit 0,47 mm Strich (eingestellt sind 0,45)
+ *
+ * Ober- bis Grundlinie sind 0,74 em, also braucht der Block ein em von
+ * 149 Bildpunkten. Die Leinwand ist 640 breit bei em 318, auf einem
+ * Bildschirm mit doppelter Punktdichte macht das 150 px Blockbreite.
+ * Bei der bisherigen kleinsten Stufe (250 px) war das em 248 Bildpunkte
+ * und der Strich 18 statt 12 — beides zwei Drittel zu groß. Deshalb ist
+ * die ganze Reihe nach unten gerückt.
+ */
+.modal-card.pad-xs{--pad-max:150px}      /* so groß wie in GoodNotes geschrieben */
+.modal-card.pad-sm{--pad-max:220px}
+.modal-card.pad-md{--pad-max:320px}
+.modal-card.pad-lg{--pad-max:480px}
+.pad-size{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted)}
+.pad-size button{
+  appearance:none;border:1px solid var(--line-strong);background:var(--surface);
+  cursor:pointer;padding:3px 9px;border-radius:7px;font-size:12px;color:var(--ink-2);
+}
+.pad-size button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+#cap-canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.cap-side{display:flex;flex-direction:column;gap:11px}
+.cap-char{
+  font-family:var(--serif);font-size:56px;line-height:1;text-align:center;
+  padding:14px;background:var(--surface-2);border-radius:var(--radius);border:1px solid var(--line);
+}
+.cap-char.is-pair{font-size:40px;letter-spacing:-.02em}
+.cap-hint{font-size:12.5px;color:var(--muted);line-height:1.5}
+.cap-hint.small{font-size:11.5px}
+.cap-pen{display:grid;gap:10px;padding:11px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.variant-row{display:flex;gap:6px;flex-wrap:wrap}
+
+/* Die Vorschau: eine Zeile Papier, damit man beim Schieben sieht, was
+   passiert. Weiß wie die Seite, nicht grau wie die Leiste — sonst wirkt
+   die Tinte anders als auf dem Blatt. */
+.sonder-vorschau{
+  margin:10px 0 4px;border:1px solid var(--line);border-radius:11px;
+  background:#fff;overflow:hidden;line-height:0;
+}
+.sonder-vorschau canvas{display:block;width:100%;height:96px}
+.sonder-knoepfe{display:flex;justify-content:flex-end;margin-top:4px}
+
+/* ---------- Kleiner Modus ---------- */
+/*
+   Nur Text und Export, für das schmale Fenster neben GoodNotes.
+
+   Alles andere wird ausgeblendet statt umgebaut: eine zweite, halb
+   funktionierende Oberfläche wäre doppelte Pflege. Was hier steht, ist
+   absichtlich wenig.
+*/
+body[data-mini] > header,
+body[data-mini] > nav,
+body[data-mini] > main{ display:none }
+
+/* #mini traegt zusaetzlich hidden — siehe miniAn() in main.js. */
+body[data-mini] #mini:not([hidden]){ display:flex }
+
+#mini{
+  display:none;flex-direction:column;gap:12px;
+  height:100vh;height:100dvh;
+  padding:calc(12px + var(--safe-top)) 14px 16px;
+  background:var(--paper);
+}
+.mini-kopf{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mini-name{font-weight:640;font-size:15px;color:var(--ink)}
+.mini-zurueck{
+  appearance:none;border:0;background:transparent;cursor:pointer;
+  color:var(--accent);font:inherit;font-size:13.5px;padding:6px 2px;
+}
+
+/* Große Flächen: in einem schmalen Fenster zielt man nicht. */
+.mini-knopf{
+  appearance:none;cursor:pointer;font:inherit;font-weight:580;font-size:16px;
+  padding:15px 16px;border-radius:13px;
+  border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.mini-knopf:active{transform:translateY(1px)}
+.mini-knopf:disabled{opacity:.5;cursor:default}
+.mini-wichtig{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.mini-feld{
+  flex:1 1 auto;min-height:0;
+  width:100%;resize:none;font:inherit;font-size:15px;line-height:1.55;
+  padding:13px;border-radius:13px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);
+}
+.mini-feld:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.mini-stand{margin:0;font-size:12.5px;color:var(--muted);text-align:center;min-height:1.2em}
+
+/* Papier und Format: zwei Felder nebeneinander, so hoch wie die Knöpfe.
+   Unter 300 px Fensterbreite stehen sie untereinander — abgeschnittene
+   Auswahlfelder wären schlimmer als eine Zeile mehr. */
+.mini-papier{display:flex;gap:10px;flex-wrap:wrap}
+.mini-wahl{flex:1 1 130px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mini-wahl > span{font-size:11.5px;color:var(--muted);padding-left:2px}
+.mini-wahl select{
+  appearance:none;font:inherit;font-size:15px;width:100%;
+  padding:12px 30px 12px 12px;border-radius:13px;
+  border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink);
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
+                   linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+}
+.mini-wahl select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+
+/* ---------- Güte: welche Zeichen sich zu wenig unterscheiden ---------- */
+.guete-row{display:grid;gap:8px;margin-top:2px}
+.guete-chips{display:flex;gap:6px;flex-wrap:wrap}
+/* Das Zeichen selbst ist die Beschriftung, deshalb groß und mittig.
+   Antippen öffnet die Erfassung — man soll nicht erst suchen müssen. */
+.guete-chip{
+  appearance:none;cursor:pointer;
+  min-width:34px;height:34px;padding:0 7px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;line-height:1;
+  border:1px solid color-mix(in srgb, var(--warn, #b8860b) 40%, var(--line));
+  border-radius:9px;background:var(--surface-2);color:var(--ink);
+}
+.guete-chip:hover{border-color:var(--accent);background:var(--surface)}
+.guete-chip:active{transform:translateY(1px)}
+.guete-mass{color:var(--muted);font-variant-numeric:tabular-nums}
+.variant{
+  position:relative;width:46px;height:46px;border:1px solid var(--line);border-radius:9px;
+  background:var(--surface-2);cursor:pointer;padding:0;overflow:hidden;
+}
+.variant canvas{width:100%;height:100%;display:block}
+.variant.add{display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--muted);border-style:dashed}
+/* Abgeleitete Fassungen: gestrichelt und blasser. Man soll auf einen Blick
+   sehen, welche man selbst geschrieben hat — die zählen. */
+.variant.ist-abgeleitet{border-style:dashed;opacity:.62}
+.variant.ist-abgeleitet::after{
+  content:"≈";position:absolute;bottom:0;right:2px;
+  font-size:10px;line-height:1;color:var(--muted);
+}
+.variant.is-active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.variant .x{position:absolute;top:0;right:0;width:15px;height:15px;font-size:9px;line-height:15px;text-align:center;background:var(--danger);color:#fff;border-radius:0 0 0 6px;opacity:0}
+.variant:hover .x{opacity:1}
+
+/* ---------- Bereit-Leiste ---------- */
+/* Sitzt, wo sonst der Toast sitzt. Beide zugleich kommen nicht vor: wenn
+   die Leiste erscheint, sagt sie schon, was los ist. */
+.bereit{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%);
+  display:flex;align-items:center;gap:10px;z-index:210;
+  max-width:calc(100vw - 28px);
+  padding:7px 7px 7px 16px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--line-strong);
+  box-shadow:var(--shadow-lg);
+  animation:toastin .22s cubic-bezier(.2,.9,.3,1);
+}
+.bereit-text{
+  font-size:13.5px;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.bereit-x{
+  appearance:none;border:0;background:transparent;cursor:pointer;
+  color:var(--muted);font-size:12px;padding:6px 9px;border-radius:999px;
+}
+.bereit-x:hover{background:var(--surface-2)}
+/* Auf schmalen Geräten zählt der Knopf, nicht der Begleittext. */
+@media (max-width:520px){ .bereit-text{display:none} }
+
+/* ---------- Toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%);
+  background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;
+  font-size:13.5px;z-index:200;box-shadow:var(--shadow-lg);
+  animation:toastin .2s cubic-bezier(.2,.9,.3,1);
+}
+@keyframes toastin{from{transform:translate(-50%,10px);opacity:0}}
+
+/* ---------- Responsive ---------- */
+@media (max-width:900px){
+  .editor-shell{
+    grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);
+    height:calc(100vh - var(--topbar-h) - var(--safe-top) - var(--ank-h));
+    height:calc(100dvh - var(--topbar-h) - var(--safe-top) - var(--ank-h));
+  }
+  .pane-switch{
+    display:flex;gap:2px;padding:5px 10px;
+    border-bottom:1px solid var(--line);background:var(--surface);
+  }
+  .pane-switch button{
+    flex:1;appearance:none;border:1px solid transparent;background:transparent;cursor:pointer;
+    padding:7px;border-radius:8px;font-size:13.5px;font-weight:540;color:var(--muted);
+  }
+  .pane-switch button[aria-selected="true"]{
+    background:var(--surface-2);border-color:var(--line-strong);color:var(--ink);
+  }
+  .editor-shell[data-pane="text"] .stage{display:none}
+  .editor-shell[data-pane="paper"] .side{display:none}
+  .side{border-right:0;max-height:none}
+  .text-input{min-height:38vh}
+  .paper-scroll{padding:14px}
+  .cap-body{grid-template-columns:1fr}
+  .cap-char{font-size:40px;padding:8px}
+  .view{padding:20px 14px 60px}
+  /* Die Seitenleiste legt sich über den Inhalt, statt Platz zu nehmen. */
+  .sidebar{display:none;width:min(300px, 86vw);box-shadow:var(--shadow-lg)}
+  body.leiste-auf .sidebar{display:flex}
+  #views{margin-left:0}
+  .topbar{display:flex}
+  .editor-zurueck{display:inline-flex}
+  .editor-zurueck span{display:none}
+  .editor-top{padding-left:12px}
+  h1{font-size:22px}
+}
+@media (max-width:560px){
+  /* Im Editor wird es oben eng: Exportieren bleibt als Symbol. */
+  .lbl-export{display:none}
+  .editor-top{gap:2px;padding-right:8px}
+  .editor-top .icon-btn{width:36px}
+  /* Werkzeugleiste in einer Zeile halten statt umbrechen — sonst frisst
+     sie auf dem Handy die Höhe, die das Papier braucht. */
+  .stage-bar{padding:8px 10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .stage-bar::-webkit-scrollbar{display:none}
+  .tool{width:32px;height:32px}
+  .tool-sep{margin:0 3px}
+  .tool-opts{margin-left:5px;padding-left:6px}
+  .tool-opts input[type=range]{width:62px}
+  .modal{padding:0}
+  .modal-card{max-height:100vh;height:100%;border-radius:0}
+  .modal-foot{padding:10px 12px;gap:6px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  .modal-foot .btn{padding:9px 12px;font-size:13.5px}
+  .lbl-full{display:none}
+  .lbl-short{display:inline}
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
+
+/* ---------- Kontextmenü ---------- */
+.popup{
+  position:fixed;z-index:150;min-width:186px;padding:5px;
+  background:var(--surface);border:1px solid var(--line-strong);
+  border-radius:var(--radius);box-shadow:var(--shadow-lg);
+  display:flex;flex-direction:column;
+  animation:pop .13s cubic-bezier(.2,.9,.3,1);
+}
+.popup button{
+  appearance:none;border:0;background:transparent;cursor:pointer;
+  text-align:left;padding:7px 10px;border-radius:7px;font-size:13.5px;color:var(--ink);
+}
+.popup button:hover{background:var(--surface-2)}
+/* Zweite Zeile erklärt, was der Eintrag schreibt — hilft gegen Fehlgriffe. */
+/* Sichtbarer Hinweis, solange die Handschrift ungesichert ist. */
+.backup-note{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  margin:14px 0 4px;padding:10px 14px;border-radius:var(--radius);
+  background:var(--surface-2);border:1px solid var(--line);
+  font-size:13px;color:var(--ink-2);
+}
+.backup-note button{margin-left:auto;flex:none}
+
+.popup-hint{display:block;margin-top:2px;font-size:11.5px;color:var(--ink-2)}
+.popup button.danger{color:var(--danger)}
+.popup hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
+
+/* Erklärende Zeile unter einer Reglergruppe */
+.ctl-note{
+  font-size:11.5px;line-height:1.45;color:var(--muted);
+  margin:2px 0 0;padding-top:8px;border-top:1px solid var(--line);
+}
+
+/*
+ * Auswahl über dem Bild. Als HTML, nicht gemalt: dadurch bei jeder
+ * Anzeigegröße haarscharf, und Verschieben kostet nur zwei Prozentwerte
+ * statt einer neu gefüllten Leinwand.
+ */
+.img-sel{
+  position:absolute;z-index:3;
+  box-shadow:0 0 0 1.5px #2f6bff;
+  touch-action:none;cursor:move;
+}
+.img-sel-clip{position:absolute;inset:0}
+.img-sel-bild{
+  position:absolute;left:0;top:0;width:100%;height:100%;
+  display:block;object-fit:fill;pointer-events:none;user-select:none;
+}
+/*
+ * Im Zuschnitt sieht man das ganze Bild; was wegfällt, ragt über den
+ * Rahmen hinaus und wird abgeschnitten. Beschnitten wird dabei der innere
+ * Kasten, NICHT der Rahmen selbst — sonst verschwänden die Eckgriffe mit,
+ * denn die sitzen außerhalb.
+ */
+.img-sel.crop .img-sel-clip{overflow:hidden}
+.img-sel.crop{box-shadow:0 0 0 1.5px #2f6bff, 0 0 0 2000px rgba(20,24,34,.42)}
+.img-griff{
+  position:absolute;width:22px;height:22px;border-radius:50%;
+  background:#fff;border:1.5px solid #2f6bff;
+  box-shadow:0 1px 3px rgba(0,0,0,.3);
+  touch-action:none;
+}
+.img-sel.crop .img-griff{border-radius:3px}
+.img-griff[data-ecke="nw"]{left:-11px;top:-11px;cursor:nwse-resize}
+.img-griff[data-ecke="ne"]{right:-11px;top:-11px;cursor:nesw-resize}
+.img-griff[data-ecke="sw"]{left:-11px;bottom:-11px;cursor:nesw-resize}
+.img-griff[data-ecke="se"]{right:-11px;bottom:-11px;cursor:nwse-resize}
+/* Am Zeiger reichen kleinere Griffe; am Finger nicht. */
+@media (pointer:fine){
+  .img-griff{width:14px;height:14px}
+  .img-griff[data-ecke="nw"]{left:-7px;top:-7px}
+  .img-griff[data-ecke="ne"]{right:-7px;top:-7px}
+  .img-griff[data-ecke="sw"]{left:-7px;bottom:-7px}
+  .img-griff[data-ecke="se"]{right:-7px;bottom:-7px}
+}
+
+/* Radierer-Anzeige: heller Kreis unter dem Zeiger, wie in GoodNotes */
+.eraser-dot{
+  position:fixed;z-index:60;pointer-events:none;
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:rgba(255,255,255,.35);
+  border:1.5px solid rgba(90,96,110,.75);
+  box-shadow:0 1px 3px rgba(0,0,0,.18);
+}
+
+/* Werkzeugoptionen: Radierer-Art und „Nur Pencil" */
+.opt-group{display:flex;gap:4px}
+.opt-group .btn.is-active{border-color:var(--accent);color:var(--accent)}
+.opt-check{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.opt-check input{margin:0}
+
+/* Lupe: hier nimmt die Fläche die Gesten selbst an */
+.paper-scroll.zoomen{touch-action:none;cursor:grab}
+.tool.is-active#btn-zoom{border-color:var(--accent);color:var(--accent)}
+
+/* Leiste für das ausgewählte Bild */
+.image-bar{
+  display:flex;gap:6px;align-items:center;flex:0 0 auto;
+  padding:4px 8px;border-radius:999px;
+  background:var(--surface-2);border:1px solid var(--line);
+}
+.image-bar-label{font-size:12px;color:var(--muted);padding-left:2px}
+.image-bar .btn.is-active{border-color:var(--accent);color:var(--accent)}
+/* Im Zuschnitt sind die Umfluss-Knöpfe gerade nicht das Thema. */
+.image-bar.im-zuschnitt [data-wrap]{display:none}
+
+/* ---------- Antwortfelder ---------- */
+/*
+   Gestrichelte Kästen über dem Arbeitsblatt — nur in der Vorschau, nie im
+   Export. Zu sehen, solange das Feld-Werkzeug in der Hand ist oder ein
+   Feld gewählt ist; sonst stünde über jedem fertigen Blatt ein Gitter.
+*/
+.feld-ebene{position:absolute;inset:0;pointer-events:none}
+.feld-ebene[hidden]{display:none}
+.paper-wrap.feld-modus .feld-ebene{pointer-events:auto;touch-action:none;cursor:crosshair}
+/* Beim Ansehen: nur die Rahmen selbst nehmen einen Tipp an, die Seite
+ * dazwischen scrollt und zoomt wie immer. Leiser gezeichnet als beim
+ * Bearbeiten, damit das Blatt im Vordergrund bleibt. */
+.paper-wrap:not(.feld-modus) .feld-rahmen{pointer-events:auto;cursor:text;touch-action:manipulation}
+.paper-wrap:not(.feld-modus) .feld-rahmen:not(.gewaehlt):not(.voll){
+  border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:transparent;
+}
+.feld-rahmen{
+  position:absolute;border:1.5px dashed var(--accent);border-radius:3px;
+  background:color-mix(in srgb,var(--accent) 5%,transparent);cursor:move;
+}
+.feld-rahmen.gewaehlt{border-style:solid;background:color-mix(in srgb,var(--accent) 9%,transparent)}
+/* Passt nicht — auch nicht in der kleinsten lesbaren Größe. */
+.feld-rahmen.voll{border-color:#c0392b;background:rgba(192,57,43,.07)}
+.feld-griff{
+  position:absolute;right:-10px;bottom:-10px;width:20px;height:20px;border-radius:50%;
+  background:var(--accent);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:nwse-resize;
+}
+.feld-neu{position:absolute;border:1.5px dashed var(--accent);border-radius:3px;pointer-events:none}
+.feld-bar{flex:1 1 auto;flex-wrap:wrap;border-radius:14px}
+.feld-text{
+  flex:1 1 220px;min-width:160px;font:inherit;font-size:14px;line-height:1.4;
+  padding:6px 9px;border-radius:9px;border:1px solid var(--line-strong);
+  background:var(--surface);color:var(--ink);resize:vertical;
+}
+.feld-info{font-size:12px;color:var(--muted)}
+.feld-info.warn{color:#c0392b}
+.image-bar:not(.im-zuschnitt) #image-reset{display:none}
+@media (max-width:560px){ .image-bar-label{display:none} }
+
+/* Übergabe aus einem fremden Browser */
+.handoff-card{max-width:380px}
+.handoff-text{
+  width:100%;height:104px;resize:none;font-size:13px;line-height:1.5;
+  padding:10px;border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--surface-2);color:var(--ink);text-align:left;
+}
+.handoff-steps{font-size:12.5px;color:var(--muted)}
+
+/* Eigener Standard für alle neuen Dokumente */
+.settings-std{border-top:1px solid var(--line);margin-top:14px;padding:12px 12px 20px}
+.std-buttons{display:flex;flex-direction:column;gap:2px}
+/* Drei Zeilen wie in einer Liste: Symbol, Wort, fertig. */
+.std-knopf{
+  appearance:none;border:0;background:transparent;cursor:pointer;width:100%;
+  display:flex;align-items:center;gap:10px;min-height:42px;padding:0 10px;
+  border-radius:8px;text-align:left;font-size:14.5px;color:var(--ink);
+}
+.std-knopf:hover{background:var(--surface-2)}
+.std-knopf .ic{color:var(--muted)}
+.std-gefahr{color:var(--danger)}
+.std-gefahr .ic{color:var(--danger)}
+
+/* ---------- Wischen zum Löschen (Seitenleiste) ---------- */
+.wisch-zeile{position:relative;border-radius:8px;overflow:hidden;touch-action:pan-y}
+.wisch-zeile .nav-item{position:relative;z-index:1;background:var(--leiste-grund)}
+.wisch-zeile .nav-item:hover{background:var(--surface-2)}
+.wisch-zeile .nav-item[aria-current="page"]{background:var(--surface-2)}
+.wisch-loeschen{
+  position:absolute;inset:0 0 0 auto;width:96px;z-index:0;
+  appearance:none;border:0;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  background:var(--danger);color:#fff;font-size:13.5px;font-weight:560;
+  visibility:hidden;
+}
+.wisch-loeschen .ic{width:16px;height:16px}
+.wisch-zeile.offen .wisch-loeschen{visibility:visible}
+
+/* ---------- Schalter (Einstellungen) ---------- */
+.schalter{position:relative;display:inline-flex;flex:none;cursor:pointer}
+.schalter input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.schalter span{
+  width:48px;height:28px;border-radius:999px;background:var(--line-strong);
+  transition:background .18s;position:relative;
+}
+.schalter span::after{
+  content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s;
+}
+.schalter input:checked + span{background:var(--accent)}
+.schalter input:checked + span::after{transform:translateX(20px)}
+.schalter input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Zuletzt, damit nichts mehr dazwischenkommt: auf Touchgeräten trägt jedes
+   Formularelement mindestens 16px, sonst zoomt iOS beim Hineintippen. */
+@media (pointer: coarse){
+  input,select,textarea{font-size:16px}
+}
+
+/* Schaubild gewählt: Zuschneiden gibt es dafür nicht. */
+.image-bar.ist-zeichnung #image-crop,
+.image-bar.ist-zeichnung #image-reset { display: none; }
+
+/* Felder mit KI finden: solange Claude sucht, atmet der Knopf. */
+.tool.laedt{animation:ki-atmen 1.2s ease-in-out infinite;pointer-events:none}
+@keyframes ki-atmen{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.tool.laedt{animation:none;opacity:.5}}
